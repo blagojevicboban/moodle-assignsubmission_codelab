@@ -23,8 +23,11 @@
  */
 import {createEditor} from 'tiny_codelab/monaco';
 import {mainFileName, languageForFile} from 'tiny_codelab/filetabs';
+import {run as runProgram} from 'tiny_codelab/runner';
+import {showRunning, showResult, showError} from 'tiny_codelab/console';
 import Templates from 'core/templates';
 import Notification from 'core/notification';
+import Ajax from 'core/ajax';
 import {getStrings} from 'core/str';
 
 /** The most files and the rule of a name: the same as the run service of tiny_codelab (and the PHP side of this plugin). */
@@ -92,6 +95,72 @@ const languageOf = (name, index, lang) => {
 };
 
 /**
+ * What the check of the tests says to the student.
+ *
+ * @param {Object} answer the answer of the web service
+ * @param {Object<string, string>} strings
+ * @returns {string}
+ */
+export const testsMessage = (answer, strings) => {
+    if (answer.status === 'done') {
+        return answer.show ?
+            strings.testsshown.replace('{$a->passed}', answer.passed).replace('{$a->total}', answer.total) : strings.testsdone;
+    }
+    if (answer.status === 'notests') {
+        return strings.testsnone;
+    }
+    return answer.message || strings.testsbusy;
+};
+
+/**
+ * Run the program and check the tests: the buttons, the input and the console of the box.
+ *
+ * @param {HTMLElement} root the box
+ * @param {Object} config see mount
+ * @param {Object<string, string>} strings
+ * @param {Array<{name: string, text: string}>} files the files of the project, read when a button is pressed
+ */
+const setupRun = (root, config, strings, files) => {
+    const part = (region) => root.querySelector(`[data-region="${region}"]`);
+    const panel = part('console');
+    const runButton = part('run');
+    runButton.addEventListener('click', async() => {
+        panel.hidden = false;
+        runButton.disabled = true;
+        try {
+            await showRunning(panel);
+            const result = await runProgram(config.lang, files[0].text, part('stdin').value, config.contextid,
+                files.slice(1).map((f) => ({name: f.name, text: f.text})));
+            await showResult(panel, result, {lang: config.lang, errorHints: !config.noassist});
+        } catch (e) {
+            await showError(panel, e);
+        } finally {
+            runButton.disabled = false;
+        }
+    });
+    const checkButton = part('checktests');
+    if (!checkButton) {
+        return;
+    }
+    checkButton.addEventListener('click', async() => {
+        const result = part('testresult');
+        checkButton.disabled = true;
+        result.textContent = '';
+        try {
+            const [answer] = Ajax.call([{
+                methodname: 'assignsubmission_codelab_run_tests',
+                args: {cmid: config.cmid, files: JSON.stringify(files.map((f) => ({name: f.name, text: f.text})))},
+            }]);
+            result.textContent = testsMessage(await answer, strings);
+        } catch (e) {
+            Notification.exception(e);
+        } finally {
+            checkButton.disabled = false;
+        }
+    });
+};
+
+/**
  * The project in a box: state, tabs and buttons.
  *
  * @param {HTMLElement} root the box made from the template
@@ -101,6 +170,11 @@ const languageOf = (name, index, lang) => {
  * @param {boolean} config.noassist
  * @param {boolean} config.readonly
  * @param {Array<{name: string, text: string}>} config.files
+ * @param {boolean} config.run the program can be run (a console and the input are shown)
+ * @param {number} config.contextid the context the program is run in
+ * @param {number} config.cmid the course module of the assignment, for the tests
+ * @param {boolean} config.hastests the student can check the tests
+ * @param {boolean} config.showresults the student sees the result of the tests
  * @param {?function(Array): void} config.onChange called with the files after each change
  * @param {?function(): void} config.refresh set here: draws the shown file again (after a change of config.lang)
  * @param {Object<string, string>} strings
@@ -202,6 +276,9 @@ const mount = async(root, config, strings) => {
     drawTabs();
     // The language of the assignment can change in its settings form: draw the shown file again.
     config.refresh = () => select(active);
+    if (config.run) {
+        setupRun(root, config, strings, files);
+    }
     if (config.readonly) {
         return;
     }
@@ -281,10 +358,15 @@ const mount = async(root, config, strings) => {
  * @returns {Promise<void>}
  */
 const build = async(place, config) => {
-    const keys = ['mainfile', 'editorlabel', 'errorname', 'errornametaken', 'deletefile', 'confirmdelete'];
+    const keys = ['mainfile', 'editorlabel', 'errorname', 'errornametaken', 'deletefile', 'confirmdelete', 'testsshown',
+        'testsdone', 'testsnone', 'testsbusy'];
     const values = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
     const strings = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
-    const {html, js} = await Templates.renderForPromise('assignsubmission_codelab/editor', {readonly: config.readonly});
+    const {html, js} = await Templates.renderForPromise('assignsubmission_codelab/editor', {
+        readonly: config.readonly,
+        run: config.run,
+        hastests: config.hastests && !config.readonly,
+    });
     Templates.appendNodeContents(place, html, js);
     await mount(place.querySelector('[data-region="project"]'), config, strings);
 };
@@ -299,9 +381,17 @@ const build = async(place, config) => {
  * @param {boolean} options.noassist
  * @param {Array<{name: string, text: string}>} [options.starter] files for a project that is still empty
  * @param {string} [options.langfieldid] id of a select with the language (the settings form): it decides the language
+ * @param {boolean} [options.run] the program can be run
+ * @param {number} [options.contextid] the context the program is run in
+ * @param {number} [options.cmid] the course module of the assignment
+ * @param {boolean} [options.hastests] the assignment has tests
+ * @param {boolean} [options.showresults] the student sees the result of the tests
  * @returns {Promise<void>}
  */
-export const init = async({fieldid, lang, maxfiles, noassist, starter = [], langfieldid = ''}) => {
+export const init = async({
+    fieldid, lang, maxfiles, noassist, starter = [], langfieldid = '', run = false, contextid = 0, cmid = 0,
+    hastests = false, showresults = false,
+}) => {
     const field = document.getElementById(fieldid);
     if (!field) {
         return;
@@ -330,6 +420,11 @@ export const init = async({fieldid, lang, maxfiles, noassist, starter = [], lang
         files,
         onChange: write,
         refresh: null,
+        run,
+        contextid,
+        cmid,
+        hastests,
+        showresults,
     };
     langField?.addEventListener('change', () => {
         config.lang = langField.value;
@@ -354,9 +449,12 @@ export const init = async({fieldid, lang, maxfiles, noassist, starter = [], lang
  * @param {string} options.containerid id of the element that holds the text of the files
  * @param {string} options.lang CodeLab language of the project
  * @param {Array<{name: string, text: string}>} options.files
+ * @param {boolean} [options.run] the program can be run (by the teacher)
+ * @param {number} [options.contextid] the context the program is run in
+ * @param {number} [options.cmid] the course module of the assignment
  * @returns {Promise<void>}
  */
-export const view = async({containerid, lang, files}) => {
+export const view = async({containerid, lang, files, run = false, contextid = 0, cmid = 0}) => {
     const container = document.getElementById(containerid);
     if (!container || !files.length) {
         return;
@@ -364,7 +462,10 @@ export const view = async({containerid, lang, files}) => {
     const place = document.createElement('div');
     container.after(place);
     try {
-        await build(place, {lang, maxfiles: MAX_FILES, noassist: true, readonly: true, files, onChange: null});
+        await build(place, {
+            lang, maxfiles: MAX_FILES, noassist: true, readonly: true, files, onChange: null, run, contextid, cmid,
+            hastests: false, showresults: false,
+        });
         container.hidden = true;
     } catch (e) {
         place.remove();

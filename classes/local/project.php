@@ -89,6 +89,66 @@ class project {
         return ['files' => $files, 'error' => ''];
     }
 
+    /** The most tests of an assignment. */
+    const MAX_TESTS = 10;
+
+    /** The most bytes of the input or of the expected output of one test. */
+    const MAX_TEST_BYTES = 4096;
+
+    /**
+     * Read the tests the teacher wrote: blocks separated by a line of three hyphens, in each block the input, a line
+     * of three equal signs, and the expected output.
+     *
+     * @param string $text
+     * @return array ['tests' => list of ['stdin', 'expected'], 'error' => '' or a string identifier of this plugin]
+     */
+    public static function parse_tests(string $text): array {
+        $text = trim(str_replace("\r\n", "\n", $text));
+        if ($text === '') {
+            return ['tests' => [], 'error' => ''];
+        }
+        $tests = [];
+        foreach (preg_split('/^---[ \t]*$/m', $text) as $block) {
+            $parts = preg_split('/^===[ \t]*$/m', $block);
+            if (count($parts) !== 2) {
+                return ['tests' => [], 'error' => 'errortests'];
+            }
+            $stdin = trim($parts[0], "\n");
+            $expected = trim($parts[1], "\n");
+            if (strlen($stdin) > self::MAX_TEST_BYTES || strlen($expected) > self::MAX_TEST_BYTES) {
+                return ['tests' => [], 'error' => 'errortests'];
+            }
+            $tests[] = ['stdin' => $stdin === '' ? '' : $stdin . "\n", 'expected' => $expected];
+        }
+        if (count($tests) > self::MAX_TESTS) {
+            return ['tests' => [], 'error' => 'errortoomanytests'];
+        }
+        return ['tests' => $tests, 'error' => ''];
+    }
+
+    /**
+     * Whether the output of a program is the expected one: spaces at the end of lines and empty lines at the end
+     * do not count.
+     *
+     * @param string $expected
+     * @param string $actual
+     * @return bool
+     */
+    public static function same_output(string $expected, string $actual): bool {
+        $normal = fn(string $text) => rtrim(preg_replace('/[ \t]+(?=\n|$)/', '', str_replace("\r\n", "\n", $text)));
+        return $normal($expected) === $normal($actual);
+    }
+
+    /**
+     * A fingerprint of the files of a project, to know that a result of the tests belongs to the saved files.
+     *
+     * @param array $files list of ['name', 'text']
+     * @return string
+     */
+    public static function hash(array $files): string {
+        return sha1(json_encode(array_map(fn($f) => [$f['name'], str_replace("\r\n", "\n", $f['text'])], $files)));
+    }
+
     /**
      * Whether a project has no code: no file, or only blank files.
      *

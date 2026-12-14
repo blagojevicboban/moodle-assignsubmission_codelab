@@ -52,6 +52,8 @@ class provider implements
             'submission' => 'privacy:metadata:submissionpurpose',
             'lang' => 'privacy:metadata:langpurpose',
             'filecount' => 'privacy:metadata:countpurpose',
+            'testpassed' => 'privacy:metadata:testpurpose',
+            'testtotal' => 'privacy:metadata:testpurpose',
         ], 'privacy:metadata:tablepurpose');
         $collection->link_subsystem('core_files', 'privacy:metadata:filepurpose');
         return $collection;

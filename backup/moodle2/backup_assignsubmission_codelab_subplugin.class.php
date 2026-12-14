@@ -43,7 +43,7 @@ class backup_assignsubmission_codelab_subplugin extends backup_subplugin {
         $element = new backup_nested_element(
             'submission_codelab',
             null,
-            ['lang', 'mainfile', 'filecount', 'totalsize', 'submission']
+            ['lang', 'mainfile', 'filecount', 'totalsize', 'testhash', 'testpassed', 'testtotal', 'testrun', 'submission']
         );
         $subplugin->add_child($wrapper);
         $wrapper->add_child($element);

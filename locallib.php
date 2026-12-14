@@ -164,7 +164,30 @@ class assign_submission_codelab extends assign_submission_plugin {
             'lang' => $this->get_config('lang') ?: 'python',
             'langfieldid' => 'id_assignsubmission_codelab_lang',
             'noassist' => false,
+            'run' => false,
         ]);
+
+        // Tests the server runs on the project: an input, a line ===, the expected output, and --- between tests.
+        $mform->addElement(
+            'textarea',
+            'assignsubmission_codelab_tests',
+            get_string('tests', 'assignsubmission_codelab'),
+            ['rows' => 8, 'cols' => 60, 'class' => 'font-monospace']
+        );
+        $mform->setType('assignsubmission_codelab_tests', PARAM_RAW);
+        $mform->addHelpButton('assignsubmission_codelab_tests', 'tests', 'assignsubmission_codelab');
+        $mform->setDefault('assignsubmission_codelab_tests', (string) $this->get_config('tests'));
+        $mform->hideIf('assignsubmission_codelab_tests', 'assignsubmission_codelab_enabled', 'notchecked');
+
+        $mform->addElement(
+            'advcheckbox',
+            'assignsubmission_codelab_showresults',
+            get_string('showresults', 'assignsubmission_codelab')
+        );
+        $mform->addHelpButton('assignsubmission_codelab_showresults', 'showresults', 'assignsubmission_codelab');
+        $showresults = $this->get_config('showresults');
+        $mform->setDefault('assignsubmission_codelab_showresults', $showresults === false ? 1 : (int) $showresults);
+        $mform->hideIf('assignsubmission_codelab_showresults', 'assignsubmission_codelab_enabled', 'notchecked');
     }
 
     /**
@@ -178,9 +201,16 @@ class assign_submission_codelab extends assign_submission_plugin {
         if (empty($data['assignsubmission_codelab_enabled'])) {
             return [];
         }
+        $errors = [];
         $parsed = project::parse((string) ($data['assignsubmission_codelab_starter'] ?? ''), $this->max_files_of($data));
-        return $parsed['error'] === '' ? [] :
-            ['assignsubmission_codelab_starter' => get_string($parsed['error'], 'assignsubmission_codelab')];
+        if ($parsed['error'] !== '') {
+            $errors['assignsubmission_codelab_starter'] = get_string($parsed['error'], 'assignsubmission_codelab');
+        }
+        $tests = project::parse_tests((string) ($data['assignsubmission_codelab_tests'] ?? ''));
+        if ($tests['error'] !== '') {
+            $errors['assignsubmission_codelab_tests'] = get_string($tests['error'], 'assignsubmission_codelab');
+        }
+        return $errors;
     }
 
     /**
@@ -204,8 +234,77 @@ class assign_submission_codelab extends assign_submission_plugin {
     private function start_editor(string $fieldid, array $options): void {
         global $PAGE;
         $PAGE->requires->js_call_amd('assignsubmission_codelab/projecteditor', 'init', [
-            ['fieldid' => $fieldid, 'maxfiles' => $this->max_files()] + $options,
+            ['fieldid' => $fieldid, 'maxfiles' => $this->max_files()] + $options + $this->run_options(),
         ]);
+    }
+
+    /**
+     * What the editor needs to run the program and to check the tests: where to run, whether the student may, and
+     * whether there are tests.
+     *
+     * @return array
+     */
+    private function run_options(): array {
+        return [
+            'run' => (bool) $this->get_config('allowrun'),
+            'contextid' => $this->assignment->get_context()->id,
+            'cmid' => $this->assignment->get_course_module()->id,
+            'hastests' => $this->get_tests() !== [],
+            'showresults' => (bool) $this->get_config('showresults'),
+        ];
+    }
+
+    /**
+     * The tests of the assignment.
+     *
+     * @return array list of ['stdin', 'expected']
+     */
+    public function get_tests(): array {
+        return project::parse_tests((string) $this->get_config('tests'))['tests'];
+    }
+
+    /**
+     * Keep the result of a check of the tests: it belongs to the files it ran on.
+     *
+     * @param int $submissionid
+     * @param string $hash fingerprint of the files (project::hash)
+     * @param int $passed
+     * @param int $total
+     * @return void
+     */
+    public function save_test_result(int $submissionid, string $hash, int $passed, int $total): void {
+        global $DB;
+        $fields = ['testhash' => $hash, 'testpassed' => $passed, 'testtotal' => $total, 'testrun' => time()];
+        $record = $this->get_project_record($submissionid);
+        if ($record) {
+            $DB->update_record('assignsubmission_codelab', (object) ($fields + ['id' => $record->id]));
+            return;
+        }
+        $DB->insert_record('assignsubmission_codelab', (object) ($fields + [
+            'assignment' => $this->assignment->get_instance()->id,
+            'submission' => $submissionid,
+            'lang' => (string) ($this->get_config('lang') ?: 'python'),
+            'mainfile' => 'main',
+            'filecount' => 0,
+            'totalsize' => 0,
+        ]));
+    }
+
+    /**
+     * The result of the last check, when it was made on the files that are saved now.
+     *
+     * @param int $submissionid
+     * @return array|null ['passed', 'total'] or null
+     */
+    public function current_test_result(int $submissionid): ?array {
+        $record = $this->get_project_record($submissionid);
+        if (!$record || empty($record->testhash) || (int) $record->testtotal === 0) {
+            return null;
+        }
+        if ($record->testhash !== project::hash($this->get_project_files($submissionid))) {
+            return null;
+        }
+        return ['passed' => (int) $record->testpassed, 'total' => (int) $record->testtotal];
     }
 
     /**
@@ -223,6 +322,9 @@ class assign_submission_codelab extends assign_submission_plugin {
         $this->set_config('noassist', empty($data->assignsubmission_codelab_noassist) ? 0 : 1);
         $starter = project::parse((string) ($data->assignsubmission_codelab_starter ?? ''), project::MAX_FILES);
         $this->set_config('starter', $starter['error'] === '' && $starter['files'] ? json_encode($starter['files']) : '');
+        $tests = (string) ($data->assignsubmission_codelab_tests ?? '');
+        $this->set_config('tests', project::parse_tests($tests)['error'] === '' ? trim($tests) : '');
+        $this->set_config('showresults', empty($data->assignsubmission_codelab_showresults) ? 0 : 1);
         return true;
     }
 
@@ -387,11 +489,13 @@ class assign_submission_codelab extends assign_submission_plugin {
             return '';
         }
         $showviewlink = true;
-        return get_string('summary', 'assignsubmission_codelab', [
+        $summary = get_string('summary', 'assignsubmission_codelab', [
             'files' => (int) $record->filecount,
             'size' => display_size((int) $record->totalsize),
             'lang' => s(get_string('lang_' . $record->lang, 'tiny_codelab')),
         ]);
+        $result = $this->current_test_result($submission->id);
+        return $result ? $summary . '. ' . get_string('testsof', 'assignsubmission_codelab', (object) $result) : $summary;
     }
 
     /**
@@ -418,8 +522,10 @@ class assign_submission_codelab extends assign_submission_plugin {
             'containerid' => $id,
             'lang' => $record ? $record->lang : (string) $this->get_config('lang'),
             'files' => $files,
-        ]]);
-        return html_writer::div($out, '', ['id' => $id]);
+        ] + ['run' => true] + $this->run_options()]);
+        $result = $this->current_test_result($submission->id);
+        $note = $result ? html_writer::div(get_string('testsof', 'assignsubmission_codelab', (object) $result), 'mt-2') : '';
+        return html_writer::div($out, '', ['id' => $id]) . $note;
     }
 
     /**

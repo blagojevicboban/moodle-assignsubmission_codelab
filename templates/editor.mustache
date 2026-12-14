@@ -27,12 +27,14 @@
 
     Context variables required for this template:
     * readonly - true when the files can only be read
-    * label - the accessible name of the editor
+    * run - true when the program can be run
+    * hastests - true when the assignment has tests the student can check
 
     Example context (json):
     {
         "readonly": false,
-        "label": "Project files"
+        "run": true,
+        "hastests": true
     }
 }}
 <div class="assignsubmission_codelab-project mt-2" data-region="project">
@@ -60,4 +62,17 @@
     {{/readonly}}
     <div class="alert alert-danger py-1 my-2" role="alert" data-region="error" hidden></div>
     <div class="assignsubmission_codelab-editor border rounded" data-region="editor"></div>
+    {{#run}}
+    <div class="assignsubmission_codelab-run mt-2" data-region="runarea">
+        <label class="form-label mb-1 d-block" for="assignsubmission_codelab-stdin">{{#str}}input, assignsubmission_codelab{{/str}}</label>
+        <textarea class="form-control font-monospace mb-2" id="assignsubmission_codelab-stdin" rows="2" spellcheck="false"
+                  data-region="stdin"></textarea>
+        <button type="button" class="btn btn-secondary" data-region="run">{{#str}}run, assignsubmission_codelab{{/str}}</button>
+        {{#hastests}}
+        <button type="button" class="btn btn-secondary" data-region="checktests">{{#str}}checktests, assignsubmission_codelab{{/str}}</button>
+        {{/hastests}}
+        <div class="mt-2" data-region="testresult" role="status" aria-live="polite"></div>
+        <div class="assignsubmission_codelab-console mt-2" data-region="console" role="status" hidden></div>
+    </div>
+    {{/run}}
 </div>

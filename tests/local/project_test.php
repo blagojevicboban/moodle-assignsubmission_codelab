@@ -104,6 +104,44 @@ final class project_test extends \basic_testcase {
     }
 
     /**
+     * The tests of the teacher: blocks with an input, ===, the expected output, and --- between them.
+     */
+    public function test_parse_tests(): void {
+        $this->assertSame(['tests' => [], 'error' => ''], project::parse_tests(" \n"));
+        $result = project::parse_tests("2\n3\n===\n5\n---\n===\nhello\n");
+        $this->assertSame('', $result['error']);
+        $this->assertSame([['stdin' => "2\n3\n", 'expected' => '5'], ['stdin' => '', 'expected' => 'hello']], $result['tests']);
+        $this->assertSame('errortests', project::parse_tests("no separator")['error']);
+        $this->assertSame('errortests', project::parse_tests("a\n===\nb\n===\nc")['error']);
+        $this->assertSame('errortests', project::parse_tests("a\n===\n" . str_repeat('x', 5000))['error']);
+        $many = implode("\n---\n", array_fill(0, 11, "1\n===\n1"));
+        $this->assertSame('errortoomanytests', project::parse_tests($many)['error']);
+    }
+
+    /**
+     * Output is compared without spaces at the ends of lines and empty lines at the end.
+     */
+    public function test_same_output(): void {
+        $this->assertTrue(project::same_output("8\n", "8"));
+        $this->assertTrue(project::same_output("a  \nb", "a\r\nb\n\n"));
+        $this->assertFalse(project::same_output("8", "9"));
+        $this->assertFalse(project::same_output("a b", "a  b"));
+        $this->assertFalse(project::same_output("a\nb", "a\n\nb"));
+    }
+
+    /**
+     * The fingerprint changes with a name, a text or the order of the files.
+     */
+    public function test_hash(): void {
+        $a = [['name' => 'a.py', 'text' => "x\r\n"], ['name' => 'b.py', 'text' => 'y']];
+        $same = [['name' => 'a.py', 'text' => "x\n"], ['name' => 'b.py', 'text' => 'y']];
+        $this->assertSame(project::hash($a), project::hash($same));
+        $this->assertNotSame(project::hash($a), project::hash(array_reverse($a)));
+        $other = [['name' => 'a.py', 'text' => 'x'], ['name' => 'b.py', 'text' => 'y']];
+        $this->assertNotSame(project::hash($a), project::hash($other));
+    }
+
+    /**
      * Blank projects.
      */
     public function test_is_blank(): void {

@@ -13,6 +13,10 @@
         <FIELD NAME="mainfile" TYPE="char" LENGTH="40" NOTNULL="true" DEFAULT="main" SEQUENCE="false" COMMENT="The main program (the first file)"/>
         <FIELD NAME="filecount" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="totalsize" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Bytes of all files"/>
+        <FIELD NAME="testhash" TYPE="char" LENGTH="40" NOTNULL="false" SEQUENCE="false" COMMENT="Fingerprint of the files the tests ran on"/>
+        <FIELD NAME="testpassed" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Tests passed in the last check"/>
+        <FIELD NAME="testtotal" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Tests of the last check"/>
+        <FIELD NAME="testrun" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Time of the last check"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
