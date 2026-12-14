@@ -117,6 +117,24 @@ final class locallib_test extends \advanced_testcase {
     }
 
     /**
+     * The starting files of the teacher: unchanged is not a submission, changed is.
+     */
+    public function test_starter_unchanged_is_empty(): void {
+        $starter = [['name' => 'main.py', 'text' => "# TODO\n"], ['name' => 'util.py', 'text' => 'x = 1']];
+        [$assign, $student, $plugin] = $this->setup_assignment(['assignsubmission_codelab_starter' => json_encode($starter)]);
+        $this->assertTrue($plugin->submission_is_empty($this->form_data($starter)));
+        $changed = $starter;
+        $changed[0]['text'] = "print('done')\n";
+        $this->assertFalse($plugin->submission_is_empty($this->form_data($changed)));
+
+        $submission = $assign->get_user_submission($student->id, true);
+        $plugin->save($submission, $this->form_data($starter));
+        $this->assertTrue($plugin->is_empty($submission));
+        $plugin->save($submission, $this->form_data($changed));
+        $this->assertFalse($plugin->is_empty($submission));
+    }
+
+    /**
      * Copy to a new attempt, then remove.
      */
     public function test_copy_and_remove(): void {

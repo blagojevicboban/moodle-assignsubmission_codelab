@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0 (2026-12-14)
+
+- The form of the student is the CodeLab editor with tabs for the files: add, rename, delete and make main, at most as
+  many files as the assignment allows (up to 6, the limits of the run service). The files go to a hidden field as JSON
+  and are saved with the form; the plain field stays when JavaScript does not run.
+- Starting files in the settings of the assignment, written in the same editor: a new project starts from them, and a
+  student who changes nothing has not submitted anything. The language of the settings decides the language of the
+  editor at once.
+- The teacher reads a submitted project in the same editor, read only, with the tabs of the files (the plain text of the
+  files when JavaScript does not run).
+- Fixed: the signature of settings_validation did not match the base class (a fatal error in the settings form).
+
 ## 0.1.0 (2026-12-14)
 
 - First skeleton (alpha): the submission plugin of an assignment for a CodeLab project of up to six text files in one

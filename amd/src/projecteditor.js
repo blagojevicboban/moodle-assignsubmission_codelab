@@ -1,0 +1,372 @@
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+/**
+ * The editor of a project of up to six files: tabs, add, rename, delete and "make main", over one Monaco editor
+ * of tiny_codelab. The files go to a hidden field as JSON, which the submission plugin reads when the form is sent.
+ *
+ * @module     assignsubmission_codelab/projecteditor
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+import {createEditor} from 'tiny_codelab/monaco';
+import {mainFileName, languageForFile} from 'tiny_codelab/filetabs';
+import Templates from 'core/templates';
+import Notification from 'core/notification';
+import {getStrings} from 'core/str';
+
+/** The most files and the rule of a name: the same as the run service of tiny_codelab (and the PHP side of this plugin). */
+const MAX_FILES = 6;
+const NAME_RULE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)?$/;
+const MAX_NAME = 40;
+
+const COMPONENT = 'assignsubmission_codelab';
+
+/**
+ * The files in a JSON list; nothing that is not a list of files.
+ *
+ * @param {string} json
+ * @returns {Array<{name: string, text: string}>}
+ */
+export const parseFiles = (json) => {
+    let list = [];
+    try {
+        list = JSON.parse(json || '[]');
+    } catch (e) {
+        list = [];
+    }
+    return Array.isArray(list) ?
+        list.filter((f) => f && typeof f.name === 'string' && typeof f.text === 'string')
+            .map((f) => ({name: f.name, text: f.text})) : [];
+};
+
+/**
+ * Read the files of a project from JSON; a project with no file has an empty main program.
+ *
+ * @param {string} json
+ * @param {string} lang
+ * @returns {Array<{name: string, text: string}>}
+ */
+export const readFiles = (json, lang) => {
+    const files = parseFiles(json);
+    return files.length ? files : [{name: mainFileName(lang), text: ''}];
+};
+
+/**
+ * Why a name is not allowed, as the identifier of a string, or '' when it is allowed.
+ *
+ * @param {string} name the new name
+ * @param {Array<{name: string}>} files the files, with the one being renamed left out
+ * @returns {string}
+ */
+export const nameProblem = (name, files) => {
+    if (name.length > MAX_NAME || !NAME_RULE.test(name)) {
+        return 'errorname';
+    }
+    return files.some((f) => f.name.toLowerCase() === name.toLowerCase()) ? 'errornametaken' : '';
+};
+
+/**
+ * The language of the editor for a file: the language of the assignment for the main program, else by the extension.
+ *
+ * @param {string} name
+ * @param {number} index
+ * @param {string} lang
+ * @returns {string}
+ */
+const languageOf = (name, index, lang) => {
+    const found = languageForFile(name, lang);
+    return found === 'plaintext' && index === 0 ? lang : found;
+};
+
+/**
+ * The project in a box: state, tabs and buttons.
+ *
+ * @param {HTMLElement} root the box made from the template
+ * @param {Object} config
+ * @param {string} config.lang
+ * @param {number} config.maxfiles
+ * @param {boolean} config.noassist
+ * @param {boolean} config.readonly
+ * @param {Array<{name: string, text: string}>} config.files
+ * @param {?function(Array): void} config.onChange called with the files after each change
+ * @param {?function(): void} config.refresh set here: draws the shown file again (after a change of config.lang)
+ * @param {Object<string, string>} strings
+ * @returns {Promise<void>}
+ */
+const mount = async(root, config, strings) => {
+    const files = config.files;
+    const part = (region) => root.querySelector(`[data-region="${region}"]`);
+    const tabs = part('tabs');
+    const errorBox = part('error');
+    let active = 0;
+    let switching = false;
+    let editor = null;
+
+    const showError = (text) => {
+        errorBox.textContent = text;
+        errorBox.hidden = text === '';
+    };
+
+    const changed = () => {
+        if (config.onChange) {
+            config.onChange(files.map((f) => ({name: f.name, text: f.text})));
+        }
+    };
+
+    const buttons = () => Array.from(tabs.querySelectorAll('button'));
+
+    // Which buttons make sense now: no adding past the limit, no deleting the last file, no moving the main one.
+    const updateButtons = () => {
+        if (config.readonly) {
+            return;
+        }
+        part('add').disabled = files.length >= config.maxfiles;
+        part('delete').disabled = files.length <= 1;
+        part('setmain').disabled = active === 0;
+    };
+
+    const select = (index) => {
+        active = Math.max(0, Math.min(files.length - 1, index));
+        buttons().forEach((btn, i) => {
+            btn.classList.toggle('active', i === active);
+            btn.setAttribute('aria-selected', i === active ? 'true' : 'false');
+            btn.tabIndex = i === active ? 0 : -1;
+        });
+        if (editor) {
+            switching = true;
+            try {
+                editor.setValue(files[active].text);
+                editor.setLanguage(languageOf(files[active].name, active, config.lang));
+            } finally {
+                switching = false;
+            }
+        }
+        updateButtons();
+    };
+
+    const drawTabs = () => {
+        tabs.replaceChildren();
+        files.forEach((file, i) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'assignsubmission_codelab-tab';
+            btn.setAttribute('role', 'tab');
+            btn.textContent = file.name;
+            if (i === 0) {
+                btn.dataset.main = '1';
+                btn.title = strings.mainfile;
+            }
+            btn.addEventListener('click', () => select(i));
+            btn.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    const next = (i + (e.key === 'ArrowRight' ? 1 : -1) + files.length) % files.length;
+                    select(next);
+                    buttons()[next].focus();
+                }
+            });
+            tabs.append(btn);
+        });
+        select(active);
+    };
+
+    editor = await createEditor(part('editor'), {
+        value: files[0].text,
+        lang: languageOf(files[0].name, 0, config.lang),
+        readOnly: config.readonly,
+        noassist: config.noassist,
+        minLines: config.readonly ? 3 : 12,
+        maxLines: 40,
+        label: strings.editorlabel,
+    });
+    editor.onChange((value) => {
+        if (switching) {
+            return;
+        }
+        files[active].text = value;
+        changed();
+    });
+    drawTabs();
+    // The language of the assignment can change in its settings form: draw the shown file again.
+    config.refresh = () => select(active);
+    if (config.readonly) {
+        return;
+    }
+
+    // The row where a name is typed, for a new file and for renaming.
+    const nameRow = part('namerow');
+    const nameInput = part('nameinput');
+    let naming = null;
+    const closeName = () => {
+        nameRow.hidden = true;
+        naming = null;
+        showError('');
+    };
+    const openName = (mode, value) => {
+        naming = mode;
+        nameInput.value = value;
+        nameRow.hidden = false;
+        nameInput.focus();
+        nameInput.select();
+    };
+    const acceptName = () => {
+        const name = nameInput.value.trim();
+        const others = naming === 'rename' ? files.filter((f, i) => i !== active) : files;
+        const problem = nameProblem(name, others);
+        if (problem) {
+            showError(strings[problem]);
+            return;
+        }
+        if (naming === 'add') {
+            files.push({name, text: ''});
+            active = files.length - 1;
+        } else {
+            files[active].name = name;
+        }
+        closeName();
+        drawTabs();
+        changed();
+    };
+    part('nameok').addEventListener('click', acceptName);
+    part('namecancel').addEventListener('click', closeName);
+    nameInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            acceptName();
+        } else if (e.key === 'Escape') {
+            closeName();
+        }
+    });
+    part('add').addEventListener('click', () => openName('add', ''));
+    part('rename').addEventListener('click', () => openName('rename', files[active].name));
+    part('setmain').addEventListener('click', () => {
+        const [moved] = files.splice(active, 1);
+        files.unshift(moved);
+        active = 0;
+        drawTabs();
+        changed();
+    });
+    part('delete').addEventListener('click', async() => {
+        try {
+            await Notification.deleteCancelPromise(strings.deletefile, strings.confirmdelete.replace('{$a}', files[active].name),
+                strings.deletefile);
+        } catch (e) {
+            return;
+        }
+        files.splice(active, 1);
+        active = Math.min(active, files.length - 1);
+        drawTabs();
+        changed();
+    });
+};
+
+/**
+ * Build the editor into a place of the page.
+ *
+ * @param {HTMLElement} place the element the box is added to
+ * @param {Object} config see mount
+ * @returns {Promise<void>}
+ */
+const build = async(place, config) => {
+    const keys = ['mainfile', 'editorlabel', 'errorname', 'errornametaken', 'deletefile', 'confirmdelete'];
+    const values = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
+    const strings = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
+    const {html, js} = await Templates.renderForPromise('assignsubmission_codelab/editor', {readonly: config.readonly});
+    Templates.appendNodeContents(place, html, js);
+    await mount(place.querySelector('[data-region="project"]'), config, strings);
+};
+
+/**
+ * The form of the student, or the settings of the assignment: the editor replaces the field with the files.
+ *
+ * @param {Object} options
+ * @param {string} options.fieldid id of the field that holds the files as JSON
+ * @param {string} options.lang CodeLab language of the project
+ * @param {number} options.maxfiles
+ * @param {boolean} options.noassist
+ * @param {Array<{name: string, text: string}>} [options.starter] files for a project that is still empty
+ * @param {string} [options.langfieldid] id of a select with the language (the settings form): it decides the language
+ * @returns {Promise<void>}
+ */
+export const init = async({fieldid, lang, maxfiles, noassist, starter = [], langfieldid = ''}) => {
+    const field = document.getElementById(fieldid);
+    if (!field) {
+        return;
+    }
+    const langField = langfieldid ? document.getElementById(langfieldid) : null;
+    if (langField && langField.value) {
+        lang = langField.value;
+    }
+    let files = readFiles(field.value, lang);
+    // A new project starts from the files of the teacher, when there are some.
+    if (!parseFiles(field.value).length && starter.length) {
+        files = starter.map((f) => ({name: f.name, text: f.text}));
+    }
+    const place = document.createElement('div');
+    field.after(place);
+    field.hidden = true;
+    const write = (list) => {
+        field.value = JSON.stringify(list);
+        field.dispatchEvent(new Event('change', {bubbles: true}));
+    };
+    const config = {
+        lang,
+        maxfiles: Math.max(1, Math.min(MAX_FILES, maxfiles)),
+        noassist,
+        readonly: false,
+        files,
+        onChange: write,
+        refresh: null,
+    };
+    langField?.addEventListener('change', () => {
+        config.lang = langField.value;
+        config.refresh?.();
+    });
+    try {
+        await build(place, config);
+        // The starter files are the content now, also when the student changes nothing.
+        field.value = JSON.stringify(files);
+    } catch (e) {
+        // The plain field stays: the files can still be typed as JSON.
+        field.hidden = false;
+        place.remove();
+        Notification.exception(e);
+    }
+};
+
+/**
+ * Show the files of a submitted project for reading, in place of the text of the files.
+ *
+ * @param {Object} options
+ * @param {string} options.containerid id of the element that holds the text of the files
+ * @param {string} options.lang CodeLab language of the project
+ * @param {Array<{name: string, text: string}>} options.files
+ * @returns {Promise<void>}
+ */
+export const view = async({containerid, lang, files}) => {
+    const container = document.getElementById(containerid);
+    if (!container || !files.length) {
+        return;
+    }
+    const place = document.createElement('div');
+    container.after(place);
+    try {
+        await build(place, {lang, maxfiles: MAX_FILES, noassist: true, readonly: true, files, onChange: null});
+        container.hidden = true;
+    } catch (e) {
+        place.remove();
+    }
+};

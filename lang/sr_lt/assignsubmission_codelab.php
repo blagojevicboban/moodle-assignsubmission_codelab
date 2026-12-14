@@ -24,18 +24,27 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['addfile'] = 'Dodaj fajl';
 $string['allowrun'] = 'Učenici mogu da pokrenu program';
+$string['changefiles'] = 'Izmena fajlova projekta';
+$string['confirmdelete'] = 'Obrisati fajl {$a}? Ostali fajlovi ostaju.';
 $string['default'] = 'Podrazumevano uključeno';
 $string['default_help'] = 'Ako je postavljeno, ovaj način predaje biće podrazumevano uključen u svim novim zadacima.';
+$string['deletefile'] = 'Obriši fajl';
+$string['editorlabel'] = 'Kod fajla';
 $string['enabled'] = 'CodeLab projekat';
 $string['enabled_help'] = 'Kada je uključeno, učenici u CodeLab editoru koda pišu i predaju projekat od najviše šest fajlova u programskom jeziku.';
 $string['errorbinary'] = 'Mogu da se predaju samo tekstualni fajlovi.';
 $string['errorinvalid'] = 'Fajlovi projekta nisu mogli da se pročitaju.';
 $string['errorname'] = 'Ime fajla nije dozvoljeno ili se koristi dvaput. Koristite slova, cifre i donje crte sa jednom ekstenzijom, na primer main.py.';
+$string['errornametaken'] = 'Fajl sa ovim imenom već postoji.';
 $string['errortoolarge'] = 'Neki fajl je veći od 64 KB.';
 $string['errortoomany'] = 'Projekat ima više fajlova nego što ovaj zadatak dozvoljava.';
+$string['filename'] = 'Ime fajla';
+$string['filesoftheproject'] = 'Fajlovi projekta';
 $string['lang'] = 'Programski jezik';
 $string['lang_help'] = 'Jezik projekata u ovom zadatku. Jezik već predatog projekta se ne menja kada ga ovde promenite.';
+$string['mainfile'] = 'Glavni program';
 $string['maxfiles'] = 'Najveći broj fajlova';
 $string['maxfiles_help'] = 'Najviše fajlova koje projekat može da ima, od 1 do 6. Prvi fajl je glavni program. Imena fajlova imaju slova, cifre i donje crte, sa jednom ekstenzijom, a fajlovi se ne stavljaju u foldere.';
 $string['noassist'] = 'Bez pomoći pri kucanju';
@@ -48,4 +57,8 @@ $string['privacy:metadata:langpurpose'] = 'Programski jezik projekta.';
 $string['privacy:metadata:submissionpurpose'] = 'ID predaje koji povezuje projekat sa predajom učenika.';
 $string['privacy:metadata:tablepurpose'] = 'Čuva opis projekta svake predaje.';
 $string['privacy:path'] = 'Projekat';
+$string['renamefile'] = 'Preimenuj';
+$string['setmain'] = 'Postavi za glavni';
+$string['starter'] = 'Početni fajlovi';
+$string['starter_help'] = 'Fajlovi sa kojima počinje svaki novi projekat, na primer program sa delovima koje učenik treba da dovrši. Učenik koji ništa ne promeni nije ništa predao. Ostavite prazno za prazan glavni program.';
 $string['summary'] = 'Fajlova: {$a->files}, {$a->size}, {$a->lang}';

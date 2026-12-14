@@ -148,6 +148,64 @@ class assign_submission_codelab extends assign_submission_plugin {
         $mform->addHelpButton('assignsubmission_codelab_noassist', 'noassist', 'assignsubmission_codelab');
         $mform->setDefault('assignsubmission_codelab_noassist', (int) $this->get_config('noassist'));
         $mform->hideIf('assignsubmission_codelab_noassist', 'assignsubmission_codelab_enabled', 'notchecked');
+
+        // The files a new project starts with: written in the same editor as a project.
+        $mform->addElement(
+            'textarea',
+            'assignsubmission_codelab_starter',
+            get_string('starter', 'assignsubmission_codelab'),
+            ['rows' => 6, 'cols' => 60]
+        );
+        $mform->setType('assignsubmission_codelab_starter', PARAM_RAW);
+        $mform->addHelpButton('assignsubmission_codelab_starter', 'starter', 'assignsubmission_codelab');
+        $mform->setDefault('assignsubmission_codelab_starter', (string) $this->get_config('starter'));
+        $mform->hideIf('assignsubmission_codelab_starter', 'assignsubmission_codelab_enabled', 'notchecked');
+        $this->start_editor('id_assignsubmission_codelab_starter', [
+            'lang' => $this->get_config('lang') ?: 'python',
+            'langfieldid' => 'id_assignsubmission_codelab_lang',
+            'noassist' => false,
+        ]);
+    }
+
+    /**
+     * Check the starter files of the settings form.
+     *
+     * @param array $data
+     * @param array $files
+     * @return array errors by field
+     */
+    public function settings_validation(array $data, array $files): array {
+        if (empty($data['assignsubmission_codelab_enabled'])) {
+            return [];
+        }
+        $parsed = project::parse((string) ($data['assignsubmission_codelab_starter'] ?? ''), $this->max_files_of($data));
+        return $parsed['error'] === '' ? [] :
+            ['assignsubmission_codelab_starter' => get_string($parsed['error'], 'assignsubmission_codelab')];
+    }
+
+    /**
+     * The most files in the settings form being checked.
+     *
+     * @param array $data
+     * @return int
+     */
+    private function max_files_of(array $data): int {
+        $max = (int) ($data['assignsubmission_codelab_maxfiles'] ?? project::MAX_FILES);
+        return max(1, min(project::MAX_FILES, $max));
+    }
+
+    /**
+     * Start the editor of the files over a field of the page.
+     *
+     * @param string $fieldid id of the field with the files as JSON
+     * @param array $options lang, maxfiles, noassist, starter, langfieldid
+     * @return void
+     */
+    private function start_editor(string $fieldid, array $options): void {
+        global $PAGE;
+        $PAGE->requires->js_call_amd('assignsubmission_codelab/projecteditor', 'init', [
+            ['fieldid' => $fieldid, 'maxfiles' => $this->max_files()] + $options,
+        ]);
     }
 
     /**
@@ -163,11 +221,14 @@ class assign_submission_codelab extends assign_submission_plugin {
         $this->set_config('maxfiles', max(1, min(project::MAX_FILES, $max)));
         $this->set_config('allowrun', empty($data->assignsubmission_codelab_allowrun) ? 0 : 1);
         $this->set_config('noassist', empty($data->assignsubmission_codelab_noassist) ? 0 : 1);
+        $starter = project::parse((string) ($data->assignsubmission_codelab_starter ?? ''), project::MAX_FILES);
+        $this->set_config('starter', $starter['error'] === '' && $starter['files'] ? json_encode($starter['files']) : '');
         return true;
     }
 
     /**
-     * The form of the student. Version 0.1.0 has a plain field with the files as JSON; the editor with tabs comes next.
+     * The form of the student: the editor of the files over a field that holds them as JSON (the field stays when
+     * JavaScript does not run).
      *
      * @param mixed $submission stdClass|null
      * @param MoodleQuickForm $mform
@@ -180,6 +241,12 @@ class assign_submission_codelab extends assign_submission_plugin {
         }
         $mform->addElement('textarea', self::FIELD, $this->get_name(), ['rows' => 12, 'cols' => 80]);
         $mform->setType(self::FIELD, PARAM_RAW);
+        $starter = json_decode((string) $this->get_config('starter'), true);
+        $this->start_editor('id_' . self::FIELD, [
+            'lang' => (string) ($this->get_config('lang') ?: 'python'),
+            'noassist' => (bool) $this->get_config('noassist'),
+            'starter' => is_array($starter) ? $starter : [],
+        ]);
         return true;
     }
 
@@ -271,7 +338,29 @@ class assign_submission_codelab extends assign_submission_plugin {
      */
     public function is_empty(stdClass $submission) {
         $record = $this->get_project_record($submission->id);
-        return !$record || (int) $record->filecount === 0 || project::is_blank($this->get_project_files($submission->id));
+        if (!$record || (int) $record->filecount === 0) {
+            return true;
+        }
+        $files = $this->get_project_files($submission->id);
+        return project::is_blank($files) || $this->is_starter($files);
+    }
+
+    /**
+     * Whether the files are those the teacher gave, unchanged: a student who changed nothing has submitted nothing.
+     *
+     * @param array $files list of ['name', 'text']
+     * @return bool
+     */
+    private function is_starter(array $files): bool {
+        $starter = json_decode((string) $this->get_config('starter'), true);
+        if (!is_array($starter) || !$starter) {
+            return false;
+        }
+        $normal = fn(array $list) => array_map(
+            fn($f) => [(string) $f['name'], rtrim(str_replace("\r\n", "\n", (string) $f['text']))],
+            $list
+        );
+        return $normal($starter) === $normal($files);
     }
 
     /**
@@ -282,7 +371,7 @@ class assign_submission_codelab extends assign_submission_plugin {
      */
     public function submission_is_empty(stdClass $data) {
         $parsed = project::parse((string) ($data->{self::FIELD} ?? ''));
-        return $parsed['error'] === '' && project::is_blank($parsed['files']);
+        return $parsed['error'] === '' && (project::is_blank($parsed['files']) || $this->is_starter($parsed['files']));
     }
 
     /**
@@ -306,18 +395,31 @@ class assign_submission_codelab extends assign_submission_plugin {
     }
 
     /**
-     * The whole project, for reading: each file under its name. The editor with Run comes in a later version.
+     * The whole project, for reading: an editor with tabs (the plain text of the files when JavaScript does not run).
      *
      * @param stdClass $submission
      * @return string HTML
      */
     public function view(stdClass $submission) {
+        global $PAGE;
+        $files = $this->get_project_files($submission->id);
+        if (!$files) {
+            return '';
+        }
         $out = '';
-        foreach ($this->get_project_files($submission->id) as $file) {
+        foreach ($files as $file) {
             $out .= html_writer::tag('h5', s($file['name']), ['class' => 'mt-3']);
             $out .= html_writer::tag('pre', s($file['text']), ['class' => 'border rounded p-2 bg-light']);
         }
-        return $out;
+        // The editor for reading replaces the plain text when JavaScript runs.
+        $id = html_writer::random_id('assignsubmission_codelab_view');
+        $record = $this->get_project_record($submission->id);
+        $PAGE->requires->js_call_amd('assignsubmission_codelab/projecteditor', 'view', [[
+            'containerid' => $id,
+            'lang' => $record ? $record->lang : (string) $this->get_config('lang'),
+            'files' => $files,
+        ]]);
+        return html_writer::div($out, '', ['id' => $id]);
     }
 
     /**

@@ -24,18 +24,27 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['addfile'] = 'Add file';
 $string['allowrun'] = 'Students can run the program';
+$string['changefiles'] = 'Change the files of the project';
+$string['confirmdelete'] = 'Delete the file {$a}? The other files stay.';
 $string['default'] = 'Enabled by default';
 $string['default_help'] = 'If set, this submission method will be enabled by default for all new assignments.';
+$string['deletefile'] = 'Delete file';
+$string['editorlabel'] = 'Code of the file';
 $string['enabled'] = 'CodeLab project';
 $string['enabled_help'] = 'If enabled, students write and submit a project of up to six files in a programming language, in the CodeLab code editor.';
 $string['errorbinary'] = 'Only text files can be submitted.';
 $string['errorinvalid'] = 'The files of the project could not be read.';
 $string['errorname'] = 'A file name is not allowed or is used twice. Use letters, digits and underscores with one extension, for example main.py.';
+$string['errornametaken'] = 'A file with this name already exists.';
 $string['errortoolarge'] = 'A file is larger than 64 KB.';
 $string['errortoomany'] = 'The project has more files than this assignment allows.';
+$string['filename'] = 'File name';
+$string['filesoftheproject'] = 'Files of the project';
 $string['lang'] = 'Programming language';
 $string['lang_help'] = 'The language of the projects of this assignment. The language of a project already submitted does not change when you change it here.';
+$string['mainfile'] = 'Main program';
 $string['maxfiles'] = 'Maximum number of files';
 $string['maxfiles_help'] = 'The most files a project may have, from 1 to 6. The first file is the main program. File names have letters, digits and underscores, with one extension, and files are not placed in folders.';
 $string['noassist'] = 'No typing help';
@@ -48,4 +57,8 @@ $string['privacy:metadata:langpurpose'] = 'The programming language of the proje
 $string['privacy:metadata:submissionpurpose'] = 'The submission ID that links the project to the submission of the student.';
 $string['privacy:metadata:tablepurpose'] = 'Stores the description of the project of each submission.';
 $string['privacy:path'] = 'Project';
+$string['renamefile'] = 'Rename';
+$string['setmain'] = 'Make main';
+$string['starter'] = 'Starting files';
+$string['starter_help'] = 'The files every new project starts with, for example a program with the parts the student must finish. A student who changes nothing has not submitted anything. Leave it empty for an empty main program.';
 $string['summary'] = '{$a->files} file(s), {$a->size}, {$a->lang}';
