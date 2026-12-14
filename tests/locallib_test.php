@@ -1,0 +1,153 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace assignsubmission_codelab;
+
+use mod_assign_test_generator;
+
+defined('MOODLE_INTERNAL') || die();
+
+global $CFG;
+require_once($CFG->dirroot . '/mod/assign/tests/generator.php');
+
+/**
+ * Tests of the CodeLab submission plugin in an assignment.
+ *
+ * @package    assignsubmission_codelab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[\PHPUnit\Framework\Attributes\CoversClass(\assign_submission_codelab::class)]
+final class locallib_test extends \advanced_testcase {
+    use mod_assign_test_generator;
+
+    /**
+     * Make an assignment with the plugin and a student who is logged in.
+     *
+     * @param array $settings more settings of the assignment
+     * @return array the assign object, the student and the plugin
+     */
+    private function setup_assignment(array $settings = []): array {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $assign = $this->create_instance($course, $settings + [
+            'assignsubmission_codelab_enabled' => 1,
+            'assignsubmission_codelab_lang' => 'python',
+            'assignsubmission_codelab_maxfiles' => 3,
+        ]);
+        $this->setUser($student->id);
+        return [$assign, $student, $assign->get_submission_plugin_by_type('codelab')];
+    }
+
+    /**
+     * The data of the form with a project.
+     *
+     * @param array $files list of ['name', 'text']
+     * @return \stdClass
+     */
+    private function form_data(array $files): \stdClass {
+        return (object) [\assign_submission_codelab::FIELD => json_encode($files)];
+    }
+
+    /**
+     * Saving writes the files and the record, and the plugin reads them back.
+     */
+    public function test_save_and_read(): void {
+        global $DB;
+        [$assign, $student, $plugin] = $this->setup_assignment();
+        $submission = $assign->get_user_submission($student->id, true);
+        $files = [['name' => 'main.py', 'text' => "print('hi')\n"], ['name' => 'util.py', 'text' => 'x = 1']];
+
+        $this->assertTrue($plugin->save($submission, $this->form_data($files)));
+
+        $record = $DB->get_record('assignsubmission_codelab', ['submission' => $submission->id], '*', MUST_EXIST);
+        $this->assertSame('python', $record->lang);
+        $this->assertSame('main.py', $record->mainfile);
+        $this->assertEquals(2, $record->filecount);
+        $this->assertEquals(strlen("print('hi')\n") + 5, $record->totalsize);
+        $this->assertEquals($files, $plugin->get_project_files($submission->id));
+        $this->assertFalse($plugin->is_empty($submission));
+        $this->assertSame(['main.py', 'util.py'], array_keys($plugin->get_files($submission, $student)));
+
+        // Saving again replaces the files.
+        $this->assertTrue($plugin->save($submission, $this->form_data([['name' => 'only.py', 'text' => 'y = 2']])));
+        $this->assertEquals([['name' => 'only.py', 'text' => 'y = 2']], $plugin->get_project_files($submission->id));
+        $this->assertEquals(1, $DB->count_records('assignsubmission_codelab', ['submission' => $submission->id]));
+    }
+
+    /**
+     * A project over the limit of the assignment is refused and nothing is changed.
+     */
+    public function test_save_refuses_bad_project(): void {
+        [$assign, $student, $plugin] = $this->setup_assignment();
+        $submission = $assign->get_user_submission($student->id, true);
+        $many = [];
+        for ($i = 1; $i <= 4; $i++) {
+            $many[] = ['name' => "f$i.py", 'text' => 'x'];
+        }
+        $this->assertFalse($plugin->save($submission, $this->form_data($many)));
+        $this->assertNotEmpty($plugin->get_error());
+        $this->assertTrue($plugin->is_empty($submission));
+    }
+
+    /**
+     * Empty means no file or only blank files.
+     */
+    public function test_empty(): void {
+        [$assign, $student, $plugin] = $this->setup_assignment();
+        $this->assertTrue($plugin->submission_is_empty($this->form_data([])));
+        $this->assertTrue($plugin->submission_is_empty($this->form_data([['name' => 'a.py', 'text' => "\n"]])));
+        $this->assertFalse($plugin->submission_is_empty($this->form_data([['name' => 'a.py', 'text' => 'x = 1']])));
+        $submission = $assign->get_user_submission($student->id, true);
+        $this->assertTrue($plugin->is_empty($submission));
+    }
+
+    /**
+     * Copy to a new attempt, then remove.
+     */
+    public function test_copy_and_remove(): void {
+        global $DB;
+        [$assign, $student, $plugin] = $this->setup_assignment();
+        $submission = $assign->get_user_submission($student->id, true);
+        $plugin->save($submission, $this->form_data([['name' => 'main.py', 'text' => 'a = 1']]));
+
+        $other = clone $submission;
+        $other->id = $submission->id + 1000;
+        $this->assertTrue($plugin->copy_submission($submission, $other));
+        $this->assertEquals([['name' => 'main.py', 'text' => 'a = 1']], $plugin->get_project_files($other->id));
+
+        $this->assertTrue($plugin->remove($submission));
+        $this->assertSame([], $plugin->get_project_files($submission->id));
+        $this->assertFalse($DB->record_exists('assignsubmission_codelab', ['submission' => $submission->id]));
+        $this->assertTrue($DB->record_exists('assignsubmission_codelab', ['submission' => $other->id]));
+    }
+
+    /**
+     * The summary line of the table of submissions.
+     */
+    public function test_summary(): void {
+        [$assign, $student, $plugin] = $this->setup_assignment();
+        $submission = $assign->get_user_submission($student->id, true);
+        $showlink = false;
+        $this->assertSame('', $plugin->view_summary($submission, $showlink));
+        $plugin->save($submission, $this->form_data([['name' => 'main.py', 'text' => 'a = 1']]));
+        $summary = $plugin->view_summary($submission, $showlink);
+        $this->assertTrue($showlink);
+        $this->assertStringContainsString('1', $summary);
+        $this->assertStringContainsString('main.py', $plugin->view($submission));
+    }
+}
