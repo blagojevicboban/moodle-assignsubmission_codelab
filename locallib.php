@@ -278,6 +278,7 @@ class assign_submission_codelab extends assign_submission_plugin {
      * @param string $hash fingerprint of the files (project::hash)
      * @param int $passed
      * @param int $total
+     * @param string $detail one letter per test: p passed, f wrong output, e error
      * @return void
      */
     public function save_test_result(int $submissionid, string $hash, int $passed, int $total, string $detail = ''): void {
