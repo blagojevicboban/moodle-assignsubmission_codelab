@@ -5,7 +5,7 @@
 A submission type for the Moodle **Assignment** activity: the student submits a **project of up to six files** in one
 programming language, written in the CodeLab code editor (Monaco), and the teacher reads, runs and grades it.
 
-> Status: **alpha (0.5.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
+> Status: **alpha (0.5.1)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
 > the tests, the results of every test for the teacher and the comments of the teacher on lines are done.
 
 Requires Moodle 4.5 to 5.3 and the plugin `tiny_codelab` (the editor and the run service). Programs run on the CodeLab

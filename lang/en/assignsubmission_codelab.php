@@ -27,7 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 $string['addfile'] = 'Add file';
 $string['allowrun'] = 'Students can run the program';
 $string['autograde'] = 'Grade from tests';
-$string['autograde_help'] = 'If checked, the grade is the share of the tests that the project passes, times the maximum grade. The server runs the tests when the student saves the project. A grade that a teacher has given is never changed. Needs tests and a grade of the type Point.';
+$string['autograde_help'] = 'If checked, the grade is the share of the tests that the project passes, times the maximum grade. The server runs the tests when the student submits the project (a draft is not graded). A grade that a teacher has given is never changed. Needs tests and a grade of the type Point.';
 $string['changefiles'] = 'Change the files of the project';
 $string['checktests'] = 'Check tests';
 $string['commentadd'] = 'Add comment';

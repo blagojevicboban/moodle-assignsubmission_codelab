@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.1 (2026-12-15)
+
+- Grade from tests now waits for the submission: a project that is still a draft is not graded when it is saved; the grade
+  is given when the student submits it (or at once when the assignment has no draft step). A grade a teacher gave is
+  still never changed, and "Run tests again" of the teacher works as before.
+- PHPUnit test for the draft (56 tests); the browser test checks that a draft is not graded and that submitting grades.
+
 ## 0.5.0 (2026-12-15)
 
 - Comments of the teacher on lines: in the view of a submission the teacher chooses a line (click left of the line

@@ -101,6 +101,7 @@ final class locallib_test extends \advanced_testcase {
         ];
         [$assign, $student, $plugin] = $this->setup_assignment($settings);
         $submission = $assign->get_user_submission($student->id, true);
+        $submission->status = ASSIGN_SUBMISSION_STATUS_SUBMITTED;
         $files = [['name' => 'main.py', 'text' => "print(1)\n"]];
         // The result of a check on these very files (the server run is not made in a unit test).
         $plugin->save_test_result($submission->id, project::hash($files), 2, 3);
@@ -129,12 +130,37 @@ final class locallib_test extends \advanced_testcase {
         $grade->grade = 40;
         $grade->grader = $teacher->id;
         $assign->update_grade($grade);
+        $submission->status = ASSIGN_SUBMISSION_STATUS_SUBMITTED;
         $files = [['name' => 'main.py', 'text' => "print(1)\n"]];
         $plugin->save_test_result($submission->id, project::hash($files), 1, 1);
 
         $this->assertTrue($plugin->save($submission, $this->form_data($files)));
 
         $this->assertEquals(40, $assign->get_user_grade($student->id, false)->grade);
+    }
+
+    /**
+     * A draft is not graded when it is saved; the grade comes when the student submits it.
+     */
+    public function test_autograde_waits_for_submit(): void {
+        $settings = [
+            'grade' => 100,
+            'assignsubmission_codelab_tests' => "1\n===\n1\n---\n2\n===\n2",
+            'assignsubmission_codelab_autograde' => 1,
+        ];
+        [$assign, $student, $plugin] = $this->setup_assignment($settings);
+        $submission = $assign->get_user_submission($student->id, true);
+        $submission->status = ASSIGN_SUBMISSION_STATUS_DRAFT;
+        $files = [['name' => 'main.py', 'text' => "print(1)\n"]];
+        $plugin->save_test_result($submission->id, project::hash($files), 1, 2);
+
+        $this->assertTrue($plugin->save($submission, $this->form_data($files)));
+        $grade = $assign->get_user_grade($student->id, false);
+        $this->assertTrue($grade === false || $grade->grade === null || (float) $grade->grade < 0);
+
+        // Submitting the draft gives the grade.
+        $plugin->submit_for_grading($submission);
+        $this->assertEquals(50, $assign->get_user_grade($student->id, false)->grade);
     }
 
     /**

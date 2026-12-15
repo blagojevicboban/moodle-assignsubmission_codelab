@@ -479,13 +479,19 @@ class assign_submission_codelab extends assign_submission_plugin {
      * Give the grade from the tests, when the teacher asked for it. The result is the one made on these files (a check
      * of the student) or, when there is none, the server runs the tests now. A grade a teacher has given stays.
      *
+     * Only a submitted project is graded: a draft is not graded until the student submits it.
+     *
      * @param stdClass $submission
      * @param array $files list of name and text
+     * @param bool $submitting the student is submitting the draft now (its status is still draft)
      */
-    public function apply_autograde(stdClass $submission, array $files): void {
+    public function apply_autograde(stdClass $submission, array $files, bool $submitting = false): void {
         $instance = $this->assignment->get_instance();
         $tests = $this->get_tests();
         if (!$this->get_config('autograde') || !$tests || $instance->grade <= 0 || empty($submission->userid)) {
+            return;
+        }
+        if (!$submitting && $submission->status !== ASSIGN_SUBMISSION_STATUS_SUBMITTED) {
             return;
         }
         $result = $this->current_test_result($submission->id);
@@ -510,6 +516,19 @@ class assign_submission_codelab extends assign_submission_plugin {
         $grade->grade = project::grade_from_tests($result['passed'], $result['total'], (float) $instance->grade);
         $grade->grader = -1;
         $this->assignment->update_grade($grade);
+    }
+
+    /**
+     * The student submits the draft: the grade from the tests is given now.
+     *
+     * @param stdClass $submission
+     * @return void
+     */
+    public function submit_for_grading($submission) {
+        $files = $this->get_project_files($submission->id);
+        if ($files) {
+            $this->apply_autograde($submission, $files, true);
+        }
     }
 
     /**

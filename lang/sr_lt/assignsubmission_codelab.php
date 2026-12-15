@@ -27,7 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 $string['addfile'] = 'Dodaj fajl';
 $string['allowrun'] = 'Učenici mogu da pokrenu program';
 $string['autograde'] = 'Ocena iz testova';
-$string['autograde_help'] = 'Ako je uključeno, ocena je udeo testova koje projekat prolazi, pomnožen najvećom ocenom. Server pokreće testove kada učenik sačuva projekat. Ocena koju je dao nastavnik se nikad ne menja. Potrebni su testovi i ocena tipa Poeni.';
+$string['autograde_help'] = 'Ako je uključeno, ocena je udeo testova koje projekat prolazi, pomnožen najvećom ocenom. Server pokreće testove kada učenik preda projekat (nacrt se ne ocenjuje). Ocena koju je dao nastavnik se nikad ne menja. Potrebni su testovi i ocena tipa Poeni.';
 $string['changefiles'] = 'Izmena fajlova projekta';
 $string['checktests'] = 'Proveri testove';
 $string['commentadd'] = 'Dodaj komentar';
