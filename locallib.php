@@ -22,8 +22,6 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
 use assignsubmission_codelab\local\project;
 
 /** File area of the files of a project, the item id is the submission id. */
