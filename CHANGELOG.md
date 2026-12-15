@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.0 (2026-12-15)
+
+- Run and Check tests in the form of the student: Run shows the output of the first file; Check tests runs the tests of
+  the assignment on the server (through the run service of tiny_codelab), so the student cannot change what is checked.
+- Tests in the settings of the assignment: up to 10, each with an input, a line `===` and the expected output, with a line
+  `---` between tests. The tests and the expected outputs never reach the browser of the student. Spaces at the ends of
+  lines and empty lines at the end do not count.
+- The result (passed, total, fingerprint of the files, time) is kept with the submission and counts only for the files it
+  was made on; the student sees the number only when the teacher allows it, the teacher always sees it.
+- New external function for the check, database upgrade for the result fields, strings in English, Serbian Latin and
+  Serbian Cyrillic, PHPUnit tests (34 tests).
+- Coding style fixes (privacy provider, project class). Checked in a browser on Moodle 5.3 (editor, Run, Check tests,
+  saved page, the teacher's view).
+
 ## 0.2.0 (2026-12-14)
 
 - The form of the student is the CodeLab editor with tabs for the files: add, rename, delete and make main, at most as
