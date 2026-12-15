@@ -116,9 +116,7 @@ class assign_submission_codelab extends assign_submission_plugin {
     public function get_settings(MoodleQuickForm $mform) {
         $langs = [];
         foreach (\tiny_codelab\local\languages::offered($this->get_config('lang') ?: null) as $lang) {
-            if ($lang !== 'mysql') {
-                $langs[$lang] = get_string('lang_' . $lang, 'tiny_codelab');
-            }
+            $langs[$lang] = get_string('lang_' . $lang, 'tiny_codelab');
         }
         $mform->addElement('select', 'assignsubmission_codelab_lang', get_string('lang', 'assignsubmission_codelab'), $langs);
         $mform->addHelpButton('assignsubmission_codelab_lang', 'lang', 'assignsubmission_codelab');
@@ -166,6 +164,20 @@ class assign_submission_codelab extends assign_submission_plugin {
             'noassist' => false,
             'run' => false,
         ]);
+
+        // SQL: the statements that make the tables, run before the query of the student (hidden from the settings of
+        // other languages).
+        $mform->addElement(
+            'textarea',
+            'assignsubmission_codelab_setup',
+            get_string('setup', 'assignsubmission_codelab'),
+            ['rows' => 6, 'cols' => 60, 'class' => 'font-monospace']
+        );
+        $mform->setType('assignsubmission_codelab_setup', PARAM_RAW);
+        $mform->addHelpButton('assignsubmission_codelab_setup', 'setup', 'assignsubmission_codelab');
+        $mform->setDefault('assignsubmission_codelab_setup', (string) $this->get_config('setup'));
+        $mform->hideIf('assignsubmission_codelab_setup', 'assignsubmission_codelab_enabled', 'notchecked');
+        $mform->hideIf('assignsubmission_codelab_setup', 'assignsubmission_codelab_lang', 'neq', 'mysql');
 
         // Tests the server runs on the project: an input, a line ===, the expected output, and --- between tests.
         $mform->addElement(
@@ -218,6 +230,14 @@ class assign_submission_codelab extends assign_submission_plugin {
         $tests = project::parse_tests((string) ($data['assignsubmission_codelab_tests'] ?? ''));
         if ($tests['error'] !== '') {
             $errors['assignsubmission_codelab_tests'] = get_string($tests['error'], 'assignsubmission_codelab');
+        } else if (
+            ($data['assignsubmission_codelab_lang'] ?? '') === 'mysql' &&
+            array_filter(array_column($tests['tests'], 'args'))
+        ) {
+            $errors['assignsubmission_codelab_tests'] = get_string('errorsqlargs', 'assignsubmission_codelab');
+        }
+        if (strlen((string) ($data['assignsubmission_codelab_setup'] ?? '')) > project::MAX_FILE_BYTES) {
+            $errors['assignsubmission_codelab_setup'] = get_string('errortoolarge', 'assignsubmission_codelab');
         }
         return $errors;
     }
@@ -259,8 +279,18 @@ class assign_submission_codelab extends assign_submission_plugin {
             'contextid' => $this->assignment->get_context()->id,
             'cmid' => $this->assignment->get_course_module()->id,
             'hastests' => $this->get_tests() !== [],
+            'setup' => $this->get_setup(),
             'showresults' => (bool) $this->get_config('showresults'),
         ];
+    }
+
+    /**
+     * The SQL that makes the tables of the assignment (SQL assignments only).
+     *
+     * @return string
+     */
+    public function get_setup(): string {
+        return $this->get_config('lang') === 'mysql' ? (string) $this->get_config('setup') : '';
     }
 
     /**
@@ -344,6 +374,9 @@ class assign_submission_codelab extends assign_submission_plugin {
         $this->set_config('starter', $starter['error'] === '' && $starter['files'] ? json_encode($starter['files']) : '');
         $tests = (string) ($data->assignsubmission_codelab_tests ?? '');
         $this->set_config('tests', project::parse_tests($tests)['error'] === '' ? trim($tests) : '');
+        $lang = (string) $this->get_config('lang');
+        $setup = (string) ($data->assignsubmission_codelab_setup ?? '');
+        $this->set_config('setup', $lang === 'mysql' && strlen($setup) <= project::MAX_FILE_BYTES ? trim($setup) : '');
         $this->set_config('showresults', empty($data->assignsubmission_codelab_showresults) ? 0 : 1);
         $this->set_config('autograde', empty($data->assignsubmission_codelab_autograde) ? 0 : 1);
         return true;
@@ -500,7 +533,9 @@ class assign_submission_codelab extends assign_submission_plugin {
                 $this->assignment->get_context()->id,
                 (string) ($this->get_config('lang') ?: 'python'),
                 $files,
-                $tests
+                $tests,
+                null,
+                $this->get_setup()
             );
             if ($outcome['status'] !== 'done') {
                 return;

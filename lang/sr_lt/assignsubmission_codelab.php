@@ -57,6 +57,7 @@ $string['errorinvalid'] = 'Fajlovi projekta nisu mogli da se pročitaju.';
 $string['errorname'] = 'Ime fajla nije dozvoljeno ili se koristi dvaput. Koristite slova, cifre i donje crte sa jednom ekstenzijom, na primer main.py.';
 $string['errornametaken'] = 'Fajl sa ovim imenom već postoji.';
 $string['errornosubmission'] = 'Učenik nema predaju.';
+$string['errorsqlargs'] = 'Testovi SQL zadatka nemaju argumente: uklonite redove args:.';
 $string['errortests'] = 'Testovi nisu ispravno napisani: svaki test traži ulaz, red ===, pa očekivani izlaz, a između testova je red ---; ulaz i izlaz imaju najviše 4 KB.';
 $string['errortoolarge'] = 'Neki fajl je veći od 64 KB.';
 $string['errortoomany'] = 'Projekat ima više fajlova nego što ovaj zadatak dozvoljava.';
@@ -92,6 +93,8 @@ $string['rerunnone'] = 'Nema šta da se pokrene: zadatak nema testove ili učeni
 $string['reruntests'] = 'Ponovo pokreni testove';
 $string['run'] = 'Pokreni';
 $string['setmain'] = 'Postavi za glavni';
+$string['setup'] = 'Priprema baze (SQL)';
+$string['setup_help'] = 'Za jezik MySQL: naredbe koje prave tabele i redove nad kojima radi upit učenika, na primer CREATE TABLE i INSERT. Izvršavaju se pre upita, svaki put nad svežom bazom. Dugme Run učenika koristi istu pripremu, pa se ona šalje u njegov pregledač: ne stavljajte tajne u nju. Test tada sadrži SQL koji se izvršava posle upita učenika (na primer SELECT koji proverava tabelu) i očekivani izlaz celog izvršavanja; ostavite ulaz testa prazan da se proverava samo izlaz upita. Redovi stižu redom kojim ih upit daje.';
 $string['showresults'] = 'Učenici vide rezultat testova';
 $string['showresults_help'] = 'Ako je uključeno, učenik koji proveri testove vidi koliko ih je prošlo. Sami testovi se nikad ne prikazuju. Nastavnik uvek vidi rezultat za sačuvane fajlove.';
 $string['starter'] = 'Početni fajlovi';

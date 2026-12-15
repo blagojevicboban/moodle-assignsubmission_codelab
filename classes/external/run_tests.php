@@ -83,7 +83,7 @@ class run_tests extends external_api {
         }
         $list = $parsed['files'];
         $lang = (string) ($plugin->get_config('lang') ?: 'python');
-        $outcome = test_runner::run($context->id, $lang, $list, $tests);
+        $outcome = test_runner::run($context->id, $lang, $list, $tests, null, $plugin->get_setup());
         if ($outcome['status'] !== 'done') {
             return self::result($outcome['status'], 0, count($tests), $show);
         }

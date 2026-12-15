@@ -125,13 +125,25 @@ const setupRun = (root, config, strings, files) => {
     const part = (region) => root.querySelector(`[data-region="${region}"]`);
     const panel = part('console');
     const runButton = part('run');
+    const sql = config.lang === 'mysql';
+    if (sql) {
+        // SQL has no input: the query runs on the tables of the assignment.
+        const stdin = part('stdin');
+        stdin.hidden = true;
+        stdin.previousElementSibling?.setAttribute('hidden', '');
+    }
     runButton.addEventListener('click', async() => {
         panel.hidden = false;
         runButton.disabled = true;
         try {
             await showRunning(panel);
-            const result = await runProgram(config.lang, files[0].text, part('stdin').value, config.contextid,
-                files.slice(1).map((f) => ({name: f.name, text: f.text})));
+            const result = sql ?
+                await Ajax.call([{
+                    methodname: 'tiny_codelab_run',
+                    args: {contextid: config.contextid, lang: 'mysql', code: files[0].text, setup: config.setup || ''},
+                }])[0] :
+                await runProgram(config.lang, files[0].text, part('stdin').value, config.contextid,
+                    files.slice(1).map((f) => ({name: f.name, text: f.text})));
             await showResult(panel, result, {lang: config.lang, errorHints: !config.noassist});
         } catch (e) {
             await showError(panel, e);
@@ -176,6 +188,7 @@ const setupRun = (root, config, strings, files) => {
  * @param {number} config.cmid the course module of the assignment, for the tests
  * @param {boolean} config.hastests the student can check the tests
  * @param {boolean} config.showresults the student sees the result of the tests
+ * @param {string} config.setup SQL only: the statements that make the tables the query runs on
  * @param {?Array<Object>} config.comments the comments of the teacher the viewer may see (null: none are shown)
  * @param {boolean} config.canedit the viewer writes the comments (the teacher)
  * @param {number} config.commentsof the student whose project this is
@@ -405,11 +418,12 @@ const build = async(place, config) => {
  * @param {number} [options.cmid] the course module of the assignment
  * @param {boolean} [options.hastests] the assignment has tests
  * @param {boolean} [options.showresults] the student sees the result of the tests
+ * @param {string} [options.setup] SQL: the statements that make the tables
  * @returns {Promise<void>}
  */
 export const init = async({
     fieldid, lang, maxfiles, noassist, starter = [], langfieldid = '', run = false, contextid = 0, cmid = 0,
-    hastests = false, showresults = false,
+    hastests = false, showresults = false, setup = '',
 }) => {
     const field = document.getElementById(fieldid);
     if (!field) {
@@ -444,6 +458,7 @@ export const init = async({
         cmid,
         hastests,
         showresults,
+        setup,
         comments: null,
         canedit: false,
         commentsof: 0,
@@ -474,6 +489,7 @@ export const init = async({
  * @param {boolean} [options.run] the program can be run (by the teacher)
  * @param {number} [options.contextid] the context the program is run in
  * @param {number} [options.cmid] the course module of the assignment
+ * @param {string} [options.setup] SQL: the statements that make the tables
  * @param {Array<Object>} [options.comments] the comments of the teacher the viewer may see
  * @param {boolean} [options.canedit] the viewer is the teacher and writes the comments
  * @param {number} [options.commentsof] the student whose project this is
@@ -481,6 +497,7 @@ export const init = async({
  */
 export const view = async({
     containerid, lang, files, run = false, contextid = 0, cmid = 0, comments = [], canedit = false, commentsof = 0,
+    setup = '',
 }) => {
     const container = document.getElementById(containerid);
     if (!container || !files.length) {
@@ -491,7 +508,7 @@ export const view = async({
     try {
         await build(place, {
             lang, maxfiles: MAX_FILES, noassist: true, readonly: true, files, onChange: null, run, contextid, cmid,
-            hastests: false, showresults: false, comments, canedit, commentsof,
+            hastests: false, showresults: false, comments, canedit, commentsof, setup,
         });
         container.hidden = true;
     } catch (e) {

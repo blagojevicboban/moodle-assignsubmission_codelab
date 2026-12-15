@@ -36,27 +36,44 @@ class test_runner {
      * @param array $files list of name and text; the first file is the main program
      * @param array $tests list of stdin and expected, as parse_tests gives it
      * @param callable|null $runner replacement of the run service, for tests: function(lang, text, stdin, extra, args): array
+     * @param string $setup SQL only: the statements that make the tables before the query of the student
      * @return array status ('done', or the status of the run that failed: busy, ratelimit...), the passed tests and
      *     the detail: one letter per test, p passed, f wrong output, e the program did not finish (error, time, memory)
      */
-    public static function run(int $contextid, string $lang, array $files, array $tests, ?callable $runner = null): array {
+    public static function run(
+        int $contextid,
+        string $lang,
+        array $files,
+        array $tests,
+        ?callable $runner = null,
+        string $setup = ''
+    ): array {
         $passed = 0;
         $detail = '';
         foreach ($tests as $test) {
             $extra = array_slice($files, 1);
             $args = $test['args'] ?? [];
+            $text = $files[0]['text'];
+            $stdin = $test['stdin'];
+            if ($lang === 'mysql') {
+                // SQL: the text of the test is more SQL that runs after the query of the student (a check of the
+                // tables), there is no input and no arguments.
+                $text = rtrim($text) . ($stdin === '' ? '' : "\n" . $stdin);
+                $stdin = '';
+                $args = [];
+            }
             if ($runner) {
-                $run = $runner($lang, $files[0]['text'], $test['stdin'], $extra, $args);
+                $run = $runner($lang, $text, $stdin, $extra, $args);
             } else {
                 $run = \tiny_codelab\external\run::execute(
                     $contextid,
                     $lang,
-                    $files[0]['text'],
-                    $test['stdin'],
+                    $text,
+                    $stdin,
                     $extra,
                     '',
                     '',
-                    '',
+                    $lang === 'mysql' ? $setup : '',
                     '',
                     $args
                 );

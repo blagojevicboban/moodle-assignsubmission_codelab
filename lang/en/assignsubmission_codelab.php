@@ -57,6 +57,7 @@ $string['errorinvalid'] = 'The files of the project could not be read.';
 $string['errorname'] = 'A file name is not allowed or is used twice. Use letters, digits and underscores with one extension, for example main.py.';
 $string['errornametaken'] = 'A file with this name already exists.';
 $string['errornosubmission'] = 'The student has no submission.';
+$string['errorsqlargs'] = 'Tests of an SQL assignment have no arguments: remove the lines args:.';
 $string['errortests'] = 'The tests are not written correctly: each test needs an input, a line ===, and the expected output, with a line --- between tests; the input and the output are at most 4 KB.';
 $string['errortoolarge'] = 'A file is larger than 64 KB.';
 $string['errortoomany'] = 'The project has more files than this assignment allows.';
@@ -92,6 +93,8 @@ $string['rerunnone'] = 'There is nothing to run: the assignment has no tests or 
 $string['reruntests'] = 'Run tests again';
 $string['run'] = 'Run';
 $string['setmain'] = 'Make main';
+$string['setup'] = 'Database setup (SQL)';
+$string['setup_help'] = 'For the language MySQL: the statements that create the tables and rows the query of the student runs on, for example CREATE TABLE and INSERT. They run before the query, on a fresh database each time. The students\' Run uses the same setup, so it is sent to their browser: do not put secrets in it. A test then holds SQL that runs after the query of the student (for example a SELECT that checks a table) and the expected output of the whole run; leave the test input empty to check only the output of the query. Rows come in the order the query gives them.';
 $string['showresults'] = 'Students see the result of the tests';
 $string['showresults_help'] = 'If checked, a student who checks the tests sees how many passed. The tests themselves are never shown. The teacher always sees the result for the saved files.';
 $string['starter'] = 'Starting files';

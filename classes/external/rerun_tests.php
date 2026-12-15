@@ -78,7 +78,7 @@ class rerun_tests extends external_api {
             return self::result('nosubmission');
         }
         $lang = (string) ($plugin->get_config('lang') ?: 'python');
-        $outcome = test_runner::run($context->id, $lang, $files, $tests);
+        $outcome = test_runner::run($context->id, $lang, $files, $tests, null, $plugin->get_setup());
         if ($outcome['status'] !== 'done') {
             return self::result($outcome['status']);
         }

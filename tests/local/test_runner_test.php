@@ -72,4 +72,23 @@ final class test_runner_test extends \basic_testcase {
         $this->assertSame([['a', 'b'], []], $seen);
         $this->assertSame('pp', $result['detail']);
     }
+
+    /**
+     * SQL: the text of a test runs after the query of the student, and there is no input or argument.
+     */
+    public function test_sql_test_follows_the_query(): void {
+        $tests = [
+            ['stdin' => '', 'expected' => 'q', 'args' => ['ignored']],
+            ['stdin' => 'SELECT 2;', 'expected' => 'q|SELECT 2;', 'args' => []],
+        ];
+        $seen = [];
+        $runner = function (string $lang, string $text, string $stdin, array $extra, array $args) use (&$seen): array {
+            $seen[] = [$stdin, $args];
+            return ['status' => 'ok', 'stdout' => str_replace("\n", '|', $text)];
+        };
+        $files = [['name' => 'query.sql', 'text' => "q\n\n"]];
+        $result = test_runner::run(1, 'mysql', $files, $tests, $runner, 'CREATE TABLE t (a INT);');
+        $this->assertSame('pp', $result['detail']);
+        $this->assertSame([['', []], ['', []]], $seen);
+    }
 }
