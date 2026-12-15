@@ -67,8 +67,10 @@ class project {
         $files = [];
         $seen = [];
         foreach ($list as $item) {
-            if (!is_array($item) || !isset($item['name']) || !is_string($item['name'])
-                    || !isset($item['text']) || !is_string($item['text'])) {
+            if (
+                !is_array($item) || !isset($item['name']) || !is_string($item['name'])
+                    || !isset($item['text']) || !is_string($item['text'])
+            ) {
                 return ['files' => [], 'error' => 'errorinvalid'];
             }
             $name = $item['name'];
