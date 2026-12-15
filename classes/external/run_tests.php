@@ -88,7 +88,7 @@ class run_tests extends external_api {
             return self::result($outcome['status'], 0, count($tests), $show);
         }
         $submission = $assign->get_user_submission($USER->id, true);
-        $plugin->save_test_result($submission->id, project::hash($list), $outcome['passed'], count($tests));
+        $plugin->save_test_result($submission->id, project::hash($list), $outcome['passed'], count($tests), $outcome['detail']);
         return self::result('done', $outcome['passed'], count($tests), $show);
     }
 

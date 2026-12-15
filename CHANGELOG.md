@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 (2026-12-15)
+
+- Grade from tests: a new setting of the assignment. When it is on, the grade is the share of the tests that the project
+  passes times the highest grade, given when the student saves the project. If the student has checked the tests on
+  these very files the result is used, otherwise the server runs the tests. A grade a teacher has given is never
+  changed. Works with a grade of the type Point and needs tests.
+- The tests for the teacher: the view of a submission shows how many tests passed and the result of every test (passed,
+  wrong output, the program did not finish), and the button "Run tests again" runs the tests on the saved files of the
+  student, keeps the result and gives the grade again when "Grade from tests" is on. Needs the right to grade.
+- The result of every test is kept with the submission (one letter per test; the expected outputs stay on the server).
+- One class runs the tests for the check of the student, for the grade and for the teacher (`test_runner`).
+- New web service `assignsubmission_codelab_rerun_tests`, database upgrade (field `testdetail`), strings in English,
+  Serbian Latin and Serbian Cyrillic, PHPUnit tests (42 tests). Checked in a browser on Moodle 5.3: the grade from tests
+  and the run again by the teacher.
+
 ## 0.3.0 (2026-12-15)
 
 - Run and Check tests in the form of the student: Run shows the output of the first file; Check tests runs the tests of

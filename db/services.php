@@ -33,4 +33,12 @@ $functions = [
         'loginrequired' => true,
         'capabilities' => 'mod/assign:submit',
     ],
+    'assignsubmission_codelab_rerun_tests' => [
+        'classname' => 'assignsubmission_codelab\external\rerun_tests',
+        'description' => 'Run the tests of the assignment again on the saved files of a student (for the teacher).',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'mod/assign:grade',
+    ],
 ];

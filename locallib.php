@@ -280,9 +280,15 @@ class assign_submission_codelab extends assign_submission_plugin {
      * @param int $total
      * @return void
      */
-    public function save_test_result(int $submissionid, string $hash, int $passed, int $total): void {
+    public function save_test_result(int $submissionid, string $hash, int $passed, int $total, string $detail = ''): void {
         global $DB;
-        $fields = ['testhash' => $hash, 'testpassed' => $passed, 'testtotal' => $total, 'testrun' => time()];
+        $fields = [
+            'testhash' => $hash,
+            'testpassed' => $passed,
+            'testtotal' => $total,
+            'testdetail' => substr(preg_replace('/[^pfe]/', '', $detail), 0, 20),
+            'testrun' => time(),
+        ];
         $record = $this->get_project_record($submissionid);
         if ($record) {
             $DB->update_record('assignsubmission_codelab', (object) ($fields + ['id' => $record->id]));
@@ -312,7 +318,11 @@ class assign_submission_codelab extends assign_submission_plugin {
         if ($record->testhash !== project::hash($this->get_project_files($submissionid))) {
             return null;
         }
-        return ['passed' => (int) $record->testpassed, 'total' => (int) $record->testtotal];
+        return [
+            'passed' => (int) $record->testpassed,
+            'total' => (int) $record->testtotal,
+            'detail' => (string) $record->testdetail,
+        ];
     }
 
     /**
@@ -413,13 +423,64 @@ class assign_submission_codelab extends assign_submission_plugin {
     }
 
     /**
+     * The result of the tests as text for the teacher: how many passed and the result of every test.
+     *
+     * @param array|null $result passed, total and detail as current_test_result gives them
+     * @return array summary and lines (both empty when there is no result)
+     */
+    public function describe_result(?array $result): array {
+        if (!$result) {
+            return ['summary' => '', 'lines' => []];
+        }
+        $lines = [];
+        $keys = ['p' => 'testpassedn', 'f' => 'testfailedn', 'e' => 'testerrorn'];
+        foreach (str_split($result['detail']) as $i => $letter) {
+            $lines[] = get_string($keys[$letter] ?? 'testerrorn', 'assignsubmission_codelab', $i + 1);
+        }
+        return ['summary' => get_string('testsof', 'assignsubmission_codelab', (object) $result), 'lines' => $lines];
+    }
+
+    /**
+     * The tests for the teacher in the view of a submission: the result of every test and a button that runs the
+     * tests again on the saved files.
+     *
+     * @param stdClass $submission
+     * @return string html, empty when the user may not grade or there are no tests
+     */
+    private function teacher_tests(stdClass $submission): string {
+        global $PAGE;
+        if (!$this->get_tests() || !has_capability('mod/assign:grade', $this->assignment->get_context())) {
+            return '';
+        }
+        $description = $this->describe_result($this->current_test_result($submission->id));
+        $id = html_writer::random_id('assignsubmission_codelab_tests');
+        $list = '';
+        foreach ($description['lines'] as $line) {
+            $list .= html_writer::tag('li', s($line));
+        }
+        $html = html_writer::div(s($description['summary']), 'font-weight-bold fw-bold', ['data-region' => 'summary']);
+        $html .= html_writer::tag('ul', $list, ['data-region' => 'lines', 'class' => 'mb-2']);
+        $html .= html_writer::tag('button', get_string('reruntests', 'assignsubmission_codelab'), [
+            'type' => 'button',
+            'class' => 'btn btn-secondary btn-sm',
+            'data-region' => 'rerun',
+        ]);
+        $PAGE->requires->js_call_amd('assignsubmission_codelab/teachertests', 'init', [[
+            'containerid' => $id,
+            'cmid' => $this->assignment->get_course_module()->id,
+            'userid' => (int) $submission->userid,
+        ]]);
+        return html_writer::div($html, 'mt-2', ['id' => $id, 'role' => 'status', 'aria-live' => 'polite']);
+    }
+
+    /**
      * Give the grade from the tests, when the teacher asked for it. The result is the one made on these files (a check
      * of the student) or, when there is none, the server runs the tests now. A grade a teacher has given stays.
      *
      * @param stdClass $submission
      * @param array $files list of name and text
      */
-    private function apply_autograde(stdClass $submission, array $files): void {
+    public function apply_autograde(stdClass $submission, array $files): void {
         $instance = $this->assignment->get_instance();
         $tests = $this->get_tests();
         if (!$this->get_config('autograde') || !$tests || $instance->grade <= 0 || empty($submission->userid)) {
@@ -436,8 +497,9 @@ class assign_submission_codelab extends assign_submission_plugin {
             if ($outcome['status'] !== 'done') {
                 return;
             }
-            $result = ['passed' => $outcome['passed'], 'total' => count($tests)];
-            $this->save_test_result($submission->id, project::hash($files), $result['passed'], $result['total']);
+            $result = ['passed' => $outcome['passed'], 'total' => count($tests), 'detail' => $outcome['detail']];
+            $hash = project::hash($files);
+            $this->save_test_result($submission->id, $hash, $result['passed'], $result['total'], $outcome['detail']);
         }
         $grade = $this->assignment->get_user_grade($submission->userid, true, $submission->attemptnumber);
         if ($grade->grader > 0 && $grade->grade !== null && $grade->grade >= 0) {
@@ -573,6 +635,10 @@ class assign_submission_codelab extends assign_submission_plugin {
             'lang' => $record ? $record->lang : (string) $this->get_config('lang'),
             'files' => $files,
         ] + ['run' => true] + $this->run_options()]);
+        $teacher = $this->teacher_tests($submission);
+        if ($teacher !== '') {
+            return html_writer::div($out, '', ['id' => $id]) . $teacher;
+        }
         $result = $this->current_test_result($submission->id);
         $note = $result ? html_writer::div(get_string('testsof', 'assignsubmission_codelab', (object) $result), 'mt-2') : '';
         return html_writer::div($out, '', ['id' => $id]) . $note;

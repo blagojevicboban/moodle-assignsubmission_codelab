@@ -36,10 +36,12 @@ class test_runner {
      * @param array $files list of name and text; the first file is the main program
      * @param array $tests list of stdin and expected, as parse_tests gives it
      * @param callable|null $runner replacement of the run service, for tests: function(lang, text, stdin, extra): array
-     * @return array status ('done', or the status of the run that failed: busy, ratelimit...) and the passed tests
+     * @return array status ('done', or the status of the run that failed: busy, ratelimit...), the passed tests and
+     *     the detail: one letter per test, p passed, f wrong output, e the program did not finish (error, time, memory)
      */
     public static function run(int $contextid, string $lang, array $files, array $tests, ?callable $runner = null): array {
         $passed = 0;
+        $detail = '';
         foreach ($tests as $test) {
             $extra = array_slice($files, 1);
             if ($runner) {
@@ -49,12 +51,17 @@ class test_runner {
             }
             if (!in_array($run['status'], self::RAN, true)) {
                 // The server could not run it (busy, a limit of runs, no runner): nothing is kept.
-                return ['status' => $run['status'], 'passed' => 0];
+                return ['status' => $run['status'], 'passed' => 0, 'detail' => ''];
             }
-            if ($run['status'] === 'ok' && project::same_output($test['expected'], $run['stdout'])) {
+            if ($run['status'] !== 'ok') {
+                $detail .= 'e';
+            } else if (project::same_output($test['expected'], $run['stdout'])) {
                 $passed++;
+                $detail .= 'p';
+            } else {
+                $detail .= 'f';
             }
         }
-        return ['status' => 'done', 'passed' => $passed];
+        return ['status' => 'done', 'passed' => $passed, 'detail' => $detail];
     }
 }

@@ -48,5 +48,14 @@ function xmldb_assignsubmission_codelab_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026121402, 'assignsubmission', 'codelab');
     }
+    if ($oldversion < 2026121501) {
+        // The result of every test of the last check, one letter per test.
+        $table = new xmldb_table('assignsubmission_codelab');
+        $field = new xmldb_field('testdetail', XMLDB_TYPE_CHAR, '20', null, null, null, null, 'testtotal');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        upgrade_plugin_savepoint(true, 2026121501, 'assignsubmission', 'codelab');
+    }
     return true;
 }

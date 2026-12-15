@@ -156,6 +156,33 @@ final class locallib_test extends \advanced_testcase {
     }
 
     /**
+     * The result of the tests as text: a summary and a line for every test.
+     */
+    public function test_describe_result(): void {
+        [, , $plugin] = $this->setup_assignment();
+        $this->assertSame(['summary' => '', 'lines' => []], $plugin->describe_result(null));
+        $description = $plugin->describe_result(['passed' => 1, 'total' => 3, 'detail' => 'pfe']);
+        $this->assertStringContainsString('1', $description['summary']);
+        $this->assertCount(3, $description['lines']);
+        $this->assertNotSame($description['lines'][0], $description['lines'][1]);
+        $this->assertNotSame($description['lines'][1], $description['lines'][2]);
+    }
+
+    /**
+     * The result of every test is kept with the result and read back.
+     */
+    public function test_detail_is_kept(): void {
+        [$assign, $student, $plugin] = $this->setup_assignment(['assignsubmission_codelab_tests' => "1\n===\n1"]);
+        $submission = $assign->get_user_submission($student->id, true);
+        $files = [['name' => 'main.py', 'text' => 'print(1)']];
+        $this->assertTrue($plugin->save($submission, $this->form_data($files)));
+        $plugin->save_test_result($submission->id, project::hash($files), 1, 3, 'pfx');
+        $result = $plugin->current_test_result($submission->id);
+        $this->assertSame('pf', $result['detail']);
+        $this->assertSame(1, $result['passed']);
+    }
+
+    /**
      * A project over the limit of the assignment is refused and nothing is changed.
      */
     public function test_save_refuses_bad_project(): void {
