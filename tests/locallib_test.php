@@ -16,6 +16,7 @@
 
 namespace assignsubmission_codelab;
 
+use assignsubmission_codelab\local\project;
 use mod_assign_test_generator;
 
 defined('MOODLE_INTERNAL') || die();
@@ -87,6 +88,71 @@ final class locallib_test extends \advanced_testcase {
         $this->assertTrue($plugin->save($submission, $this->form_data([['name' => 'only.py', 'text' => 'y = 2']])));
         $this->assertEquals([['name' => 'only.py', 'text' => 'y = 2']], $plugin->get_project_files($submission->id));
         $this->assertEquals(1, $DB->count_records('assignsubmission_codelab', ['submission' => $submission->id]));
+    }
+
+    /**
+     * With "Grade from tests" the grade is the share of the passed tests, made on the files that are saved.
+     */
+    public function test_autograde(): void {
+        $settings = [
+            'grade' => 100,
+            'assignsubmission_codelab_tests' => "1\n===\n1\n---\n2\n===\n2\n---\n3\n===\n3",
+            'assignsubmission_codelab_autograde' => 1,
+        ];
+        [$assign, $student, $plugin] = $this->setup_assignment($settings);
+        $submission = $assign->get_user_submission($student->id, true);
+        $files = [['name' => 'main.py', 'text' => "print(1)\n"]];
+        // The result of a check on these very files (the server run is not made in a unit test).
+        $plugin->save_test_result($submission->id, project::hash($files), 2, 3);
+
+        $this->assertTrue($plugin->save($submission, $this->form_data($files)));
+
+        $grade = $assign->get_user_grade($student->id, false);
+        $this->assertNotFalse($grade);
+        $this->assertEquals(66.67, $grade->grade);
+        $this->assertEquals(-1, $grade->grader);
+    }
+
+    /**
+     * A grade that a teacher gave is never changed by the grade from tests.
+     */
+    public function test_autograde_keeps_teacher_grade(): void {
+        $settings = [
+            'grade' => 100,
+            'assignsubmission_codelab_tests' => "1\n===\n1",
+            'assignsubmission_codelab_autograde' => 1,
+        ];
+        [$assign, $student, $plugin] = $this->setup_assignment($settings);
+        $teacher = $this->getDataGenerator()->create_and_enrol($assign->get_course(), 'editingteacher');
+        $submission = $assign->get_user_submission($student->id, true);
+        $grade = $assign->get_user_grade($student->id, true);
+        $grade->grade = 40;
+        $grade->grader = $teacher->id;
+        $assign->update_grade($grade);
+        $files = [['name' => 'main.py', 'text' => "print(1)\n"]];
+        $plugin->save_test_result($submission->id, project::hash($files), 1, 1);
+
+        $this->assertTrue($plugin->save($submission, $this->form_data($files)));
+
+        $this->assertEquals(40, $assign->get_user_grade($student->id, false)->grade);
+    }
+
+    /**
+     * Without "Grade from tests" nothing is graded.
+     */
+    public function test_no_autograde_by_default(): void {
+        [$assign, $student, $plugin] = $this->setup_assignment([
+            'grade' => 100,
+            'assignsubmission_codelab_tests' => "1\n===\n1",
+        ]);
+        $submission = $assign->get_user_submission($student->id, true);
+        $files = [['name' => 'main.py', 'text' => "print(1)\n"]];
+        $plugin->save_test_result($submission->id, project::hash($files), 1, 1);
+
+        $this->assertTrue($plugin->save($submission, $this->form_data($files)));
+
+        $grade = $assign->get_user_grade($student->id, false);
+        $this->assertTrue($grade === false || $grade->grade === null || (float) $grade->grade < 0);
     }
 
     /**

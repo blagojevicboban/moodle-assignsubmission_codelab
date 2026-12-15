@@ -1,0 +1,60 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace assignsubmission_codelab\local;
+
+/**
+ * Runs the tests of an assignment on the files of a project through the run service of tiny_codelab. The server runs
+ * the program itself, so the student cannot change what is checked.
+ *
+ * @package    assignsubmission_codelab
+ * @copyright  2026 Boban Blagojević
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class test_runner {
+    /** The statuses of the run service that mean the program ran (and the answer may be wrong). */
+    const RAN = ['ok', 'compile', 'runtime', 'time', 'memory', 'illegal'];
+
+    /**
+     * Run every test on the files.
+     *
+     * @param int $contextid context of the assignment (the run service checks the right to run there)
+     * @param string $lang language of the project
+     * @param array $files list of name and text; the first file is the main program
+     * @param array $tests list of stdin and expected, as parse_tests gives it
+     * @param callable|null $runner replacement of the run service, for tests: function(lang, text, stdin, extra): array
+     * @return array status ('done', or the status of the run that failed: busy, ratelimit...) and the passed tests
+     */
+    public static function run(int $contextid, string $lang, array $files, array $tests, ?callable $runner = null): array {
+        $passed = 0;
+        foreach ($tests as $test) {
+            $extra = array_slice($files, 1);
+            if ($runner) {
+                $run = $runner($lang, $files[0]['text'], $test['stdin'], $extra);
+            } else {
+                $run = \tiny_codelab\external\run::execute($contextid, $lang, $files[0]['text'], $test['stdin'], $extra);
+            }
+            if (!in_array($run['status'], self::RAN, true)) {
+                // The server could not run it (busy, a limit of runs, no runner): nothing is kept.
+                return ['status' => $run['status'], 'passed' => 0];
+            }
+            if ($run['status'] === 'ok' && project::same_output($test['expected'], $run['stdout'])) {
+                $passed++;
+            }
+        }
+        return ['status' => 'done', 'passed' => $passed];
+    }
+}

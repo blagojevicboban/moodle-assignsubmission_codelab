@@ -23,6 +23,7 @@
  */
 
 use assignsubmission_codelab\local\project;
+use assignsubmission_codelab\local\test_runner;
 
 /** File area of the files of a project, the item id is the submission id. */
 define('ASSIGNSUBMISSION_CODELAB_FILEAREA', 'submission_files');
@@ -186,6 +187,15 @@ class assign_submission_codelab extends assign_submission_plugin {
         $showresults = $this->get_config('showresults');
         $mform->setDefault('assignsubmission_codelab_showresults', $showresults === false ? 1 : (int) $showresults);
         $mform->hideIf('assignsubmission_codelab_showresults', 'assignsubmission_codelab_enabled', 'notchecked');
+
+        $mform->addElement(
+            'advcheckbox',
+            'assignsubmission_codelab_autograde',
+            get_string('autograde', 'assignsubmission_codelab')
+        );
+        $mform->addHelpButton('assignsubmission_codelab_autograde', 'autograde', 'assignsubmission_codelab');
+        $mform->setDefault('assignsubmission_codelab_autograde', (int) $this->get_config('autograde'));
+        $mform->hideIf('assignsubmission_codelab_autograde', 'assignsubmission_codelab_enabled', 'notchecked');
     }
 
     /**
@@ -323,6 +333,7 @@ class assign_submission_codelab extends assign_submission_plugin {
         $tests = (string) ($data->assignsubmission_codelab_tests ?? '');
         $this->set_config('tests', project::parse_tests($tests)['error'] === '' ? trim($tests) : '');
         $this->set_config('showresults', empty($data->assignsubmission_codelab_showresults) ? 0 : 1);
+        $this->set_config('autograde', empty($data->assignsubmission_codelab_autograde) ? 0 : 1);
         return true;
     }
 
@@ -389,11 +400,52 @@ class assign_submission_codelab extends assign_submission_plugin {
         ];
         if ($record) {
             $fields->id = $record->id;
-            return $DB->update_record('assignsubmission_codelab', $fields);
+            $saved = $DB->update_record('assignsubmission_codelab', $fields);
+        } else {
+            $fields->assignment = $this->assignment->get_instance()->id;
+            $fields->submission = $submission->id;
+            $saved = $DB->insert_record('assignsubmission_codelab', $fields) > 0;
         }
-        $fields->assignment = $this->assignment->get_instance()->id;
-        $fields->submission = $submission->id;
-        return $DB->insert_record('assignsubmission_codelab', $fields) > 0;
+        if ($saved && $files) {
+            $this->apply_autograde($submission, $files);
+        }
+        return $saved;
+    }
+
+    /**
+     * Give the grade from the tests, when the teacher asked for it. The result is the one made on these files (a check
+     * of the student) or, when there is none, the server runs the tests now. A grade a teacher has given stays.
+     *
+     * @param stdClass $submission
+     * @param array $files list of name and text
+     */
+    private function apply_autograde(stdClass $submission, array $files): void {
+        $instance = $this->assignment->get_instance();
+        $tests = $this->get_tests();
+        if (!$this->get_config('autograde') || !$tests || $instance->grade <= 0 || empty($submission->userid)) {
+            return;
+        }
+        $result = $this->current_test_result($submission->id);
+        if (!$result) {
+            $outcome = test_runner::run(
+                $this->assignment->get_context()->id,
+                (string) ($this->get_config('lang') ?: 'python'),
+                $files,
+                $tests
+            );
+            if ($outcome['status'] !== 'done') {
+                return;
+            }
+            $result = ['passed' => $outcome['passed'], 'total' => count($tests)];
+            $this->save_test_result($submission->id, project::hash($files), $result['passed'], $result['total']);
+        }
+        $grade = $this->assignment->get_user_grade($submission->userid, true, $submission->attemptnumber);
+        if ($grade->grader > 0 && $grade->grade !== null && $grade->grade >= 0) {
+            return;
+        }
+        $grade->grade = project::grade_from_tests($result['passed'], $result['total'], (float) $instance->grade);
+        $grade->grader = -1;
+        $this->assignment->update_grade($grade);
     }
 
     /**

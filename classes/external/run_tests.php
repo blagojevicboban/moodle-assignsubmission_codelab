@@ -17,6 +17,7 @@
 namespace assignsubmission_codelab\external;
 
 use assignsubmission_codelab\local\project;
+use assignsubmission_codelab\local\test_runner;
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
@@ -82,26 +83,13 @@ class run_tests extends external_api {
         }
         $list = $parsed['files'];
         $lang = (string) ($plugin->get_config('lang') ?: 'python');
-        $passed = 0;
-        foreach ($tests as $test) {
-            $run = \tiny_codelab\external\run::execute(
-                $context->id,
-                $lang,
-                $list[0]['text'],
-                $test['stdin'],
-                array_slice($list, 1)
-            );
-            if (!in_array($run['status'], ['ok', 'compile', 'runtime', 'time', 'memory', 'illegal'], true)) {
-                // The server could not run it (busy, a limit of runs, no runner): nothing is kept.
-                return self::result($run['status'], 0, count($tests), $show);
-            }
-            if ($run['status'] === 'ok' && project::same_output($test['expected'], $run['stdout'])) {
-                $passed++;
-            }
+        $outcome = test_runner::run($context->id, $lang, $list, $tests);
+        if ($outcome['status'] !== 'done') {
+            return self::result($outcome['status'], 0, count($tests), $show);
         }
         $submission = $assign->get_user_submission($USER->id, true);
-        $plugin->save_test_result($submission->id, project::hash($list), $passed, count($tests));
-        return self::result('done', $passed, count($tests), $show);
+        $plugin->save_test_result($submission->id, project::hash($list), $outcome['passed'], count($tests));
+        return self::result('done', $outcome['passed'], count($tests), $show);
     }
 
     /**

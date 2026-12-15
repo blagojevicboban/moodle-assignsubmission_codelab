@@ -130,6 +130,18 @@ final class project_test extends \basic_testcase {
     }
 
     /**
+     * The grade is the share of passed tests of the highest grade, kept between 0 and the highest grade.
+     */
+    public function test_grade_from_tests(): void {
+        $this->assertSame(0.0, project::grade_from_tests(0, 3, 100.0));
+        $this->assertSame(66.67, project::grade_from_tests(2, 3, 100.0));
+        $this->assertSame(10.0, project::grade_from_tests(5, 5, 10.0));
+        $this->assertSame(10.0, project::grade_from_tests(9, 5, 10.0));
+        $this->assertSame(0.0, project::grade_from_tests(1, 0, 10.0));
+        $this->assertSame(0.0, project::grade_from_tests(1, 2, 0.0));
+    }
+
+    /**
      * The fingerprint changes with a name, a text or the order of the files.
      */
     public function test_hash(): void {

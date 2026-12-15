@@ -165,4 +165,19 @@ class project {
         }
         return true;
     }
+
+    /**
+     * The grade for the tests a project passes: the share of passed tests of the highest grade, rounded to two decimals.
+     *
+     * @param int $passed
+     * @param int $total
+     * @param float $maxgrade
+     * @return float
+     */
+    public static function grade_from_tests(int $passed, int $total, float $maxgrade): float {
+        if ($total <= 0 || $maxgrade <= 0) {
+            return 0.0;
+        }
+        return round(max(0, min($passed, $total)) / $total * $maxgrade, 2);
+    }
 }
