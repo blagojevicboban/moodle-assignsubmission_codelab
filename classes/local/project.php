@@ -99,10 +99,11 @@ class project {
 
     /**
      * Read the tests the teacher wrote: blocks separated by a line of three hyphens, in each block the input, a line
-     * of three equal signs, and the expected output.
+     * of three equal signs, and the expected output. A block may begin with a line `args: ...` that gives the command
+     * line arguments of the program, separated by spaces (an argument with spaces goes in double quotes).
      *
      * @param string $text
-     * @return array ['tests' => list of ['stdin', 'expected'], 'error' => '' or a string identifier of this plugin]
+     * @return array ['tests' => list of ['stdin', 'expected', 'args'], 'error' => '' or a string identifier of this plugin]
      */
     public static function parse_tests(string $text): array {
         $text = trim(str_replace("\r\n", "\n", $text));
@@ -116,16 +117,56 @@ class project {
                 return ['tests' => [], 'error' => 'errortests'];
             }
             $stdin = trim($parts[0], "\n");
+            $args = [];
+            if (preg_match('/^args:[ \t]*(.*)$/m', $stdin, $found, PREG_OFFSET_CAPTURE) && $found[0][1] === 0) {
+                $args = self::parse_args($found[1][0]);
+                if ($args === null) {
+                    return ['tests' => [], 'error' => 'errortests'];
+                }
+                $stdin = trim(substr($stdin, strlen($found[0][0])), "\n");
+            }
             $expected = trim($parts[1], "\n");
             if (strlen($stdin) > self::MAX_TEST_BYTES || strlen($expected) > self::MAX_TEST_BYTES) {
                 return ['tests' => [], 'error' => 'errortests'];
             }
-            $tests[] = ['stdin' => $stdin === '' ? '' : $stdin . "\n", 'expected' => $expected];
+            $tests[] = ['stdin' => $stdin === '' ? '' : $stdin . "\n", 'expected' => $expected, 'args' => $args];
         }
         if (count($tests) > self::MAX_TESTS) {
             return ['tests' => [], 'error' => 'errortoomanytests'];
         }
         return ['tests' => $tests, 'error' => ''];
+    }
+
+    /** The most command line arguments of a test and the most characters of one (the limits of the run service). */
+    const MAX_ARGS = 16;
+
+    /** The most characters of one argument. */
+    const MAX_ARG_LENGTH = 256;
+
+    /**
+     * Split a line of arguments at spaces; double quotes keep spaces inside one argument.
+     *
+     * @param string $line
+     * @return array|null the arguments, null when there are too many, one is too long or a quote is not closed
+     */
+    public static function parse_args(string $line): ?array {
+        $line = trim($line);
+        if ($line === '') {
+            return [];
+        }
+        if (!preg_match_all('/"([^"]*)"|(\S+)/', $line, $matches, PREG_SET_ORDER) || substr_count($line, '"') % 2 !== 0) {
+            return null;
+        }
+        $args = [];
+        foreach ($matches as $match) {
+            $args[] = isset($match[2]) && $match[2] !== '' ? $match[2] : $match[1];
+        }
+        foreach ($args as $arg) {
+            if (strlen($arg) > self::MAX_ARG_LENGTH) {
+                return null;
+            }
+        }
+        return count($args) > self::MAX_ARGS ? null : $args;
     }
 
     /**

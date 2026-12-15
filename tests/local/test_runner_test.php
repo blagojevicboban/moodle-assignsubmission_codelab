@@ -57,4 +57,19 @@ final class test_runner_test extends \basic_testcase {
         $this->assertSame(0, $result['passed']);
         $this->assertSame('', $result['detail']);
     }
+
+    /**
+     * The arguments of a test reach the run service.
+     */
+    public function test_args_are_passed(): void {
+        $tests = [['stdin' => '', 'expected' => 'a b', 'args' => ['a', 'b']], ['stdin' => '', 'expected' => '']];
+        $seen = [];
+        $runner = function (string $lang, string $text, string $stdin, array $extra, array $args) use (&$seen): array {
+            $seen[] = $args;
+            return ['status' => 'ok', 'stdout' => implode(' ', $args)];
+        };
+        $result = test_runner::run(1, 'python', [['name' => 'main.py', 'text' => 'x']], $tests, $runner);
+        $this->assertSame([['a', 'b'], []], $seen);
+        $this->assertSame('pp', $result['detail']);
+    }
 }

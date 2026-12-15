@@ -110,12 +110,47 @@ final class project_test extends \basic_testcase {
         $this->assertSame(['tests' => [], 'error' => ''], project::parse_tests(" \n"));
         $result = project::parse_tests("2\n3\n===\n5\n---\n===\nhello\n");
         $this->assertSame('', $result['error']);
-        $this->assertSame([['stdin' => "2\n3\n", 'expected' => '5'], ['stdin' => '', 'expected' => 'hello']], $result['tests']);
+        $expected = [
+            ['stdin' => "2\n3\n", 'expected' => '5', 'args' => []],
+            ['stdin' => '', 'expected' => 'hello', 'args' => []],
+        ];
+        $this->assertSame($expected, $result['tests']);
         $this->assertSame('errortests', project::parse_tests("no separator")['error']);
         $this->assertSame('errortests', project::parse_tests("a\n===\nb\n===\nc")['error']);
         $this->assertSame('errortests', project::parse_tests("a\n===\n" . str_repeat('x', 5000))['error']);
         $many = implode("\n---\n", array_fill(0, 11, "1\n===\n1"));
         $this->assertSame('errortoomanytests', project::parse_tests($many)['error']);
+    }
+
+    /**
+     * A test may begin with a line of command line arguments.
+     */
+    public function test_parse_tests_with_args(): void {
+        $parsed = project::parse_tests("args: 3 \"hello world\" x\n5\n===\nok\n---\n===\nnone");
+        $this->assertSame('', $parsed['error']);
+        $this->assertSame(['3', 'hello world', 'x'], $parsed['tests'][0]['args']);
+        $this->assertSame("5\n", $parsed['tests'][0]['stdin']);
+        $this->assertSame('ok', $parsed['tests'][0]['expected']);
+        $this->assertSame([], $parsed['tests'][1]['args']);
+
+        // Only the very first line of a block is a line of arguments.
+        $later = project::parse_tests("5\nargs: 1\n===\nok");
+        $this->assertSame([], $later['tests'][0]['args']);
+        $this->assertSame("5\nargs: 1\n", $later['tests'][0]['stdin']);
+    }
+
+    /**
+     * Arguments: quotes, limits and an open quote.
+     */
+    public function test_parse_args(): void {
+        $this->assertSame([], project::parse_args('   '));
+        $this->assertSame(['a', 'b c', 'd'], project::parse_args('a "b c" d'));
+        $this->assertSame([''], project::parse_args('""'));
+        $this->assertNull(project::parse_args('a "b'));
+        $this->assertNull(project::parse_args(str_repeat('x ', 17)));
+        $this->assertNull(project::parse_args(str_repeat('x', 257)));
+        $this->assertCount(16, project::parse_args(str_repeat('x ', 16)));
+        $this->assertSame('errortests', project::parse_tests("args: \"x\n===\nok")['error']);
     }
 
     /**

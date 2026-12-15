@@ -35,7 +35,7 @@ class test_runner {
      * @param string $lang language of the project
      * @param array $files list of name and text; the first file is the main program
      * @param array $tests list of stdin and expected, as parse_tests gives it
-     * @param callable|null $runner replacement of the run service, for tests: function(lang, text, stdin, extra): array
+     * @param callable|null $runner replacement of the run service, for tests: function(lang, text, stdin, extra, args): array
      * @return array status ('done', or the status of the run that failed: busy, ratelimit...), the passed tests and
      *     the detail: one letter per test, p passed, f wrong output, e the program did not finish (error, time, memory)
      */
@@ -44,10 +44,22 @@ class test_runner {
         $detail = '';
         foreach ($tests as $test) {
             $extra = array_slice($files, 1);
+            $args = $test['args'] ?? [];
             if ($runner) {
-                $run = $runner($lang, $files[0]['text'], $test['stdin'], $extra);
+                $run = $runner($lang, $files[0]['text'], $test['stdin'], $extra, $args);
             } else {
-                $run = \tiny_codelab\external\run::execute($contextid, $lang, $files[0]['text'], $test['stdin'], $extra);
+                $run = \tiny_codelab\external\run::execute(
+                    $contextid,
+                    $lang,
+                    $files[0]['text'],
+                    $test['stdin'],
+                    $extra,
+                    '',
+                    '',
+                    '',
+                    '',
+                    $args
+                );
             }
             if (!in_array($run['status'], self::RAN, true)) {
                 // The server could not run it (busy, a limit of runs, no runner): nothing is kept.

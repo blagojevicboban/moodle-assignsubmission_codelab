@@ -101,7 +101,7 @@ $string['testerrorn'] = 'Test {$a}: program se nije završio (greška, vreme ili
 $string['testfailedn'] = 'Test {$a}: pogrešan izlaz';
 $string['testpassedn'] = 'Test {$a}: prošao';
 $string['tests'] = 'Testovi';
-$string['tests_help'] = 'Testovi koje server pokreće nad projektom učenika. Napišite ulaz programa, red sa tri znaka jednakosti ===, pa očekivani izlaz. Između testova stavite red sa tri crtice ---, najviše 10 testova. Ulaz i očekivani izlaz ostaju na serveru. Razmaci na kraju redova i prazni redovi na kraju se ne računaju.';
+$string['tests_help'] = 'Testovi koje server pokreće nad projektom učenika. Napišite ulaz programa, red sa tri znaka jednakosti ===, pa očekivani izlaz. Između testova stavite red sa tri crtice ---, najviše 10 testova. Test može da počne redom args: i argumentima komandne linije razdvojenim razmacima (navodnici čuvaju razmake unutar jednog argumenta), na primer args: 3 "hello world"; najviše 16 argumenata. Ulaz i očekivani izlaz ostaju na serveru. Razmaci na kraju redova i prazni redovi na kraju se ne računaju.';
 $string['testsbusy'] = 'Server sada ne može da pokrene testove. Pokušajte za minut.';
 $string['testsdone'] = 'Testovi su pokrenuti nad vašim fajlovima. Sačuvajte i predajte projekat.';
 $string['testsnone'] = 'Ovaj zadatak nema testove.';

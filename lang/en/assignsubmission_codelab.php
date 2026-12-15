@@ -101,7 +101,7 @@ $string['testerrorn'] = 'Test {$a}: the program did not finish (error, time or m
 $string['testfailedn'] = 'Test {$a}: wrong output';
 $string['testpassedn'] = 'Test {$a}: passed';
 $string['tests'] = 'Tests';
-$string['tests_help'] = 'Tests the server runs on the project of a student. Write the input of the program, a line with three equal signs ===, and the expected output. Put a line with three hyphens --- between tests, up to 10 tests. The input and the expected output stay on the server. Spaces at the ends of lines and empty lines at the end do not count.';
+$string['tests_help'] = 'Tests the server runs on the project of a student. Write the input of the program, a line with three equal signs ===, and the expected output. Put a line with three hyphens --- between tests, up to 10 tests. A test may begin with a line args: and the command line arguments separated by spaces (double quotes keep spaces inside one argument), for example args: 3 "hello world"; at most 16 arguments. The input and the expected output stay on the server. Spaces at the ends of lines and empty lines at the end do not count.';
 $string['testsbusy'] = 'The server cannot run the tests now. Try again in a minute.';
 $string['testsdone'] = 'The tests ran on your files. Save and submit the project.';
 $string['testsnone'] = 'This assignment has no tests.';
