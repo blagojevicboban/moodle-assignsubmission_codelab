@@ -29,12 +29,16 @@
     * readonly - true when the files can only be read
     * run - true when the program can be run
     * hastests - true when the assignment has tests the student can check
+    * hascomments - true when the comments of a teacher are shown (or can be written)
+    * canedit - true when the viewer writes the comments
 
     Example context (json):
     {
         "readonly": false,
         "run": true,
-        "hastests": true
+        "hastests": true,
+        "hascomments": true,
+        "canedit": true
     }
 }}
 <div class="assignsubmission_codelab-project mt-2" data-region="project">
@@ -75,4 +79,20 @@
         <div class="assignsubmission_codelab-console mt-2" data-region="console" role="status" hidden></div>
     </div>
     {{/run}}
+    {{#hascomments}}
+    <div class="assignsubmission_codelab-comments mt-3" data-region="comments">
+        <h5>{{#str}}commentstitle, assignsubmission_codelab{{/str}}</h5>
+        {{#canedit}}
+        <div class="mb-3">
+            <label class="form-label mb-1 d-block" for="assignsubmission_codelab-commenttext">{{#str}}commentline, assignsubmission_codelab{{/str}}</label>
+            <p class="text-muted small mb-1">{{#str}}commentpick, assignsubmission_codelab{{/str}}</p>
+            <textarea class="form-control mb-2" id="assignsubmission_codelab-commenttext" rows="2" maxlength="1000"
+                      data-region="commenttext"></textarea>
+            <button type="button" class="btn btn-primary btn-sm" data-region="commentadd">{{#str}}commentadd, assignsubmission_codelab{{/str}}</button>
+            <div class="alert alert-danger py-1 mt-2 mb-0" role="alert" data-region="commenterror" hidden></div>
+        </div>
+        {{/canedit}}
+        <div data-region="commentlist" aria-live="polite"></div>
+    </div>
+    {{/hascomments}}
 </div>

@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignsubmission_codelab/comment_list
+
+    The comments of a teacher on the lines of a project, one item for each.
+
+    Data attributes required for JS:
+    * data-action: go, delete
+    * data-id: the comment
+
+    Context variables required for this template:
+    * none - true when there is no comment
+    * comments - list of id, where, text, teacher, time, old, canedit
+
+    Example context (json):
+    {
+        "none": false,
+        "comments": [
+            {"id": 3, "where": "main.py, line 2", "text": "Name it better", "teacher": "Ana Ilić", "time": "15 Dec 10:30",
+             "old": false, "canedit": true}
+        ]
+    }
+}}
+{{#none}}
+<p class="text-muted mb-0">{{#str}}commentsnone, assignsubmission_codelab{{/str}}</p>
+{{/none}}
+{{^none}}
+<ul class="list-unstyled mb-0">
+    {{#comments}}
+    <li class="border rounded p-2 mb-2" data-comment="{{id}}">
+        <div class="d-flex flex-wrap align-items-center">
+            <button type="button" class="btn btn-link btn-sm p-0 mr-2 me-2" data-action="go" data-id="{{id}}">{{where}}</button>
+            <span class="text-muted small">{{teacher}}, {{time}}</span>
+            {{#canedit}}
+            <button type="button" class="btn btn-link btn-sm text-danger ml-auto ms-auto p-0" data-action="delete" data-id="{{id}}">{{#str}}commentdelete, assignsubmission_codelab{{/str}}</button>
+            {{/canedit}}
+        </div>
+        <div class="assignsubmission_codelab-commenttext">{{text}}</div>
+        {{#old}}<div class="text-muted small">{{#str}}commentoldline, assignsubmission_codelab{{/str}}</div>{{/old}}
+    </li>
+    {{/comments}}
+</ul>
+{{/none}}

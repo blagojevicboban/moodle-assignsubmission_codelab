@@ -91,12 +91,16 @@ final class provider_test extends \mod_assign\tests\provider_testcase {
         global $DB;
         [$assign, $student, $submission] = $this->submit_project();
         $teacher = $this->getDataGenerator()->create_and_enrol($assign->get_course(), 'editingteacher');
-        \assignsubmission_codelab\local\comments::add($assign->get_instance()->id, $submission->id, 'main.py', 1, 'Fine', $teacher->id);
+        $assignid = $assign->get_instance()->id;
+        \assignsubmission_codelab\local\comments::add($assignid, $submission->id, 'main.py', 1, 'Fine', $teacher->id);
         $context = $assign->get_context();
 
         $exportdata = new assign_plugin_request_data($context, $assign, $submission, [], null);
         provider::export_submission_user_data($exportdata);
-        $path = [get_string('privacy:path', 'assignsubmission_codelab'), get_string('privacy:comments', 'assignsubmission_codelab')];
+        $path = [
+            get_string('privacy:path', 'assignsubmission_codelab'),
+            get_string('privacy:comments', 'assignsubmission_codelab'),
+        ];
         $data = \core_privacy\local\request\writer::with_context($context)->get_data($path);
         $this->assertCount(1, $data->comments);
 

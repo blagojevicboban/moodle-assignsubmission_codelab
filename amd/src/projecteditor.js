@@ -29,6 +29,7 @@ import Templates from 'core/templates';
 import Notification from 'core/notification';
 import Ajax from 'core/ajax';
 import {getStrings} from 'core/str';
+import {setup as setupComments} from 'assignsubmission_codelab/linecomments';
 
 /** The most files and the rule of a name: the same as the run service of tiny_codelab (and the PHP side of this plugin). */
 const MAX_FILES = 6;
@@ -175,6 +176,9 @@ const setupRun = (root, config, strings, files) => {
  * @param {number} config.cmid the course module of the assignment, for the tests
  * @param {boolean} config.hastests the student can check the tests
  * @param {boolean} config.showresults the student sees the result of the tests
+ * @param {?Array<Object>} config.comments the comments of the teacher the viewer may see (null: none are shown)
+ * @param {boolean} config.canedit the viewer writes the comments (the teacher)
+ * @param {number} config.commentsof the student whose project this is
  * @param {?function(Array): void} config.onChange called with the files after each change
  * @param {?function(): void} config.refresh set here: draws the shown file again (after a change of config.lang)
  * @param {Object<string, string>} strings
@@ -188,6 +192,7 @@ const mount = async(root, config, strings) => {
     let active = 0;
     let switching = false;
     let editor = null;
+    let notes = null;
 
     const showError = (text) => {
         errorBox.textContent = text;
@@ -227,6 +232,10 @@ const mount = async(root, config, strings) => {
             } finally {
                 switching = false;
             }
+            if (notes) {
+                editor.setMarkedLine(null);
+                notes.refresh();
+            }
         }
         updateButtons();
     };
@@ -265,6 +274,8 @@ const mount = async(root, config, strings) => {
         minLines: config.readonly ? 3 : 12,
         maxLines: 40,
         label: strings.editorlabel,
+        markLine: config.canedit,
+        markLabel: strings.commentline,
     });
     editor.onChange((value) => {
         if (switching) {
@@ -276,6 +287,12 @@ const mount = async(root, config, strings) => {
     drawTabs();
     // The language of the assignment can change in its settings form: draw the shown file again.
     config.refresh = () => select(active);
+    if (config.comments) {
+        notes = await setupComments({
+            root, editor, files, active: () => active, show: select, comments: config.comments, canedit: config.canedit,
+            cmid: config.cmid, userid: config.commentsof,
+        });
+    }
     if (config.run) {
         setupRun(root, config, strings, files);
     }
@@ -359,13 +376,15 @@ const mount = async(root, config, strings) => {
  */
 const build = async(place, config) => {
     const keys = ['mainfile', 'editorlabel', 'errorname', 'errornametaken', 'deletefile', 'confirmdelete', 'testsshown',
-        'testsdone', 'testsnone', 'testsbusy'];
+        'testsdone', 'testsnone', 'testsbusy', 'commentline'];
     const values = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
     const strings = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
     const {html, js} = await Templates.renderForPromise('assignsubmission_codelab/editor', {
         readonly: config.readonly,
         run: config.run,
         hastests: config.hastests && !config.readonly,
+        hascomments: !!config.comments && (config.canedit || config.comments.length > 0),
+        canedit: config.canedit,
     });
     Templates.appendNodeContents(place, html, js);
     await mount(place.querySelector('[data-region="project"]'), config, strings);
@@ -425,6 +444,9 @@ export const init = async({
         cmid,
         hastests,
         showresults,
+        comments: null,
+        canedit: false,
+        commentsof: 0,
     };
     langField?.addEventListener('change', () => {
         config.lang = langField.value;
@@ -452,9 +474,14 @@ export const init = async({
  * @param {boolean} [options.run] the program can be run (by the teacher)
  * @param {number} [options.contextid] the context the program is run in
  * @param {number} [options.cmid] the course module of the assignment
+ * @param {Array<Object>} [options.comments] the comments of the teacher the viewer may see
+ * @param {boolean} [options.canedit] the viewer is the teacher and writes the comments
+ * @param {number} [options.commentsof] the student whose project this is
  * @returns {Promise<void>}
  */
-export const view = async({containerid, lang, files, run = false, contextid = 0, cmid = 0}) => {
+export const view = async({
+    containerid, lang, files, run = false, contextid = 0, cmid = 0, comments = [], canedit = false, commentsof = 0,
+}) => {
     const container = document.getElementById(containerid);
     if (!container || !files.length) {
         return;
@@ -464,7 +491,7 @@ export const view = async({containerid, lang, files, run = false, contextid = 0,
     try {
         await build(place, {
             lang, maxfiles: MAX_FILES, noassist: true, readonly: true, files, onChange: null, run, contextid, cmid,
-            hastests: false, showresults: false,
+            hastests: false, showresults: false, comments, canedit, commentsof,
         });
         container.hidden = true;
     } catch (e) {

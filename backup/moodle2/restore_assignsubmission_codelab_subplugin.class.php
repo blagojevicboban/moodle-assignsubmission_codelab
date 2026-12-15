@@ -40,7 +40,7 @@ class restore_assignsubmission_codelab_subplugin extends restore_subplugin {
         $elepath = $this->get_pathfor('/submission_codelab');
         return [
             new restore_path_element($elename, $elepath),
-            new restore_path_element($this->get_namefor('comment'), $this->get_pathfor('/comments/comment')),
+            new restore_path_element($this->get_namefor('comment'), $this->get_pathfor('/codelab_comments/codelab_comment')),
         ];
     }
 

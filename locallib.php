@@ -611,7 +611,28 @@ class assign_submission_codelab extends assign_submission_plugin {
             'lang' => s(get_string('lang_' . $record->lang, 'tiny_codelab')),
         ]);
         $result = $this->current_test_result($submission->id);
-        return $result ? $summary . '. ' . get_string('testsof', 'assignsubmission_codelab', (object) $result) : $summary;
+        if ($result) {
+            $summary .= '. ' . get_string('testsof', 'assignsubmission_codelab', (object) $result);
+        }
+        $seen = $this->comments_of_viewer($submission);
+        $count = count($seen['comments']);
+        if (!$count) {
+            return $summary;
+        }
+        $summary .= '. ' . get_string('commentscount', 'assignsubmission_codelab', $count);
+        if ($seen['canedit']) {
+            return $summary;
+        }
+        // The student reads the comments here: the status page of a student shows no editor.
+        $items = '';
+        foreach ($seen['comments'] as $comment) {
+            $where = get_string('commentwhere', 'assignsubmission_codelab', (object) [
+                'file' => $comment['filename'],
+                'line' => $comment['line'],
+            ]);
+            $items .= html_writer::tag('li', html_writer::tag('strong', s($where)) . ': ' . s($comment['comment']));
+        }
+        return html_writer::div($summary, '') . html_writer::tag('ul', $items, ['class' => 'mt-2 mb-0']);
     }
 
     /**

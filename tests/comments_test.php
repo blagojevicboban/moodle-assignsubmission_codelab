@@ -122,7 +122,8 @@ final class comments_test extends \advanced_testcase {
      */
     public function test_text_is_cleaned(): void {
         [$assign, , $teacher, , $submission] = $this->setup_project();
-        comments::add($assign->get_instance()->id, $submission->id, 'main.py', 1, '<b>Bold</b><script>alert(1)</script>', $teacher->id);
+        $text = '<b>Bold</b><script>alert(1)</script>';
+        comments::add($assign->get_instance()->id, $submission->id, 'main.py', 1, $text, $teacher->id);
         $text = comments::get_list($submission->id)[0]['comment'];
         $this->assertStringNotContainsString('<', $text);
     }
@@ -237,6 +238,29 @@ final class comments_test extends \advanced_testcase {
         $other = $this->getDataGenerator()->create_and_enrol($assign->get_course(), 'student');
         $this->setUser($other->id);
         $this->assertSame([], $method->invoke($plugin, $submission)['comments']);
+    }
+
+    /**
+     * The summary of the submission lists the comments to a student after the grade, and only counts them for a teacher.
+     */
+    public function test_summary_lists_comments(): void {
+        [$assign, $student, $teacher, $plugin, $submission] = $this->setup_project();
+        comments::add($assign->get_instance()->id, $submission->id, 'main.py', 2, 'Check this & that', $teacher->id);
+        $grade = $assign->get_user_grade($student->id, true);
+        $grade->grade = 80;
+        $grade->grader = $teacher->id;
+        $assign->update_grade($grade);
+        $showlink = false;
+
+        $this->setUser($student->id);
+        $summary = $plugin->view_summary($submission, $showlink);
+        $this->assertStringContainsString('main.py, line 2', $summary);
+        $this->assertStringContainsString('Check this &amp; that', $summary);
+
+        $this->setUser($teacher->id);
+        $summary = $plugin->view_summary($submission, $showlink);
+        $this->assertStringContainsString('1 comment(s)', $summary);
+        $this->assertStringNotContainsString('Check', $summary);
     }
 
     /**

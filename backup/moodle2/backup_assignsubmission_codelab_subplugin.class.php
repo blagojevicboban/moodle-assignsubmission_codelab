@@ -46,9 +46,9 @@ class backup_assignsubmission_codelab_subplugin extends backup_subplugin {
                 'submission',
             ]
         );
-        $comments = new backup_nested_element('comments');
+        $comments = new backup_nested_element('codelab_comments');
         $comment = new backup_nested_element(
-            'comment',
+            'codelab_comment',
             ['id'],
             ['assignment', 'submission', 'filename', 'line', 'comment', 'userid', 'timecreated']
         );

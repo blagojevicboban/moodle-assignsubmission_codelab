@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.0 (2026-12-15)
+
+- Comments of the teacher on lines: in the view of a submission the teacher chooses a line (click left of the line
+  numbers or Alt+M), writes a comment and adds it. Comments show as notes under their lines and in a list under the
+  editor (a click opens the file and the line; a comment can be deleted). Needs the right to grade.
+- Rules: plain text up to 1000 characters, up to 50 comments per submission, the file must be one of the project. A
+  comment stays when the student saves new files; if its line is gone it stays in the list as an old line.
+- The student reads the comments in the summary of the submission once a teacher has graded it (the grade from the tests
+  does not count; with a marking workflow, after the grade is released).
+- New table `assignsubmission_codelab_comment`, web services `assignsubmission_codelab_add_comment`,
+  `assignsubmission_codelab_delete_comment` and `assignsubmission_codelab_list_comments`, database upgrade. Comments are
+  in backup and restore, in the privacy export, and are deleted with the submission and the assignment.
+- Backup and restore now keep the result of every test (`testdetail`), which 0.4.0 left out.
+- Strings in English, Serbian Latin and Serbian Cyrillic, PHPUnit tests (55 tests). Checked in a browser on Moodle 5.3
+  (31 checks: the teacher adds and deletes comments, the student sees them only after the grade) and with a backup and
+  restore of a course.
+
 ## 0.4.0 (2026-12-15)
 
 - Grade from tests: a new setting of the assignment. When it is on, the grade is the share of the tests that the project

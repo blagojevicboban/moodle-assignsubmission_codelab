@@ -5,8 +5,8 @@
 A submission type for the Moodle **Assignment** activity: the student submits a **project of up to six files** in one
 programming language, written in the CodeLab code editor (Monaco), and the teacher reads, runs and grades it.
 
-> Status: **alpha (0.4.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
-> the tests and the results of every test for the teacher are done. Next: comments on lines (0.5.0).
+> Status: **alpha (0.5.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
+> the tests, the results of every test for the teacher and the comments of the teacher on lines are done.
 
 Requires Moodle 4.5 to 5.3 and the plugin `tiny_codelab` (the editor and the run service). Programs run on the CodeLab
 runner or Jobe, never on the Moodle server.
@@ -18,6 +18,16 @@ runner or Jobe, never on the Moodle server.
 - Each file is text, up to 64 KB.
 - Files are stored as Moodle files, so **Download all submissions**, backup and restore and the privacy export work as
   for any assignment.
+
+## Comments on lines
+
+The teacher reads the project in the grader (the editor is read-only), chooses a line (click left of the line numbers,
+or Alt+M in the code), writes a comment (up to 1000 characters, plain text, up to 50 per submission) and adds it. The
+comment shows as a note under the line and in a list under the editor; a click on an item in the list opens the file
+and the line, and a comment can be deleted. The student reads the comments in the summary of the submission after a
+teacher has graded it (the grade from the tests does not count; with a marking workflow, after the grade is released).
+Comments are kept in backup and restore and in the privacy export of the student, and are deleted with the submission.
+A comment on a line that is not in the file any more stays in the list, marked as an old line.
 
 ## Install
 
