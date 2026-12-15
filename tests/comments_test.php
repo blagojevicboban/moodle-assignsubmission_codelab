@@ -264,6 +264,58 @@ final class comments_test extends \advanced_testcase {
     }
 
     /**
+     * With a marking workflow the student reads the comments only after the grade is released.
+     */
+    public function test_marking_workflow(): void {
+        [$assign, $student, $teacher, $plugin, $submission] = $this->setup_project(['markingworkflow' => 1]);
+        comments::add($assign->get_instance()->id, $submission->id, 'main.py', 1, 'Workflow', $teacher->id);
+        $grade = $assign->get_user_grade($student->id, true);
+        $grade->grade = 60;
+        $grade->grader = $teacher->id;
+        $assign->update_grade($grade);
+        $method = new \ReflectionMethod($plugin, 'comments_of_viewer');
+        $method->setAccessible(true);
+        $this->setUser($student->id);
+
+        foreach (['inmarking', 'readyforrelease', 'released'] as $state) {
+            $flags = $assign->get_user_flags($student->id, true);
+            $flags->workflowstate = $state;
+            $assign->update_user_flags($flags);
+            $count = count($method->invoke($plugin, $submission)['comments']);
+            $this->assertSame($state === 'released' ? 1 : 0, $count, $state);
+        }
+    }
+
+    /**
+     * A new attempt copies the files but not the comments, and the student does not see the comments of the old
+     * attempt on the new one.
+     */
+    public function test_new_attempt_starts_without_comments(): void {
+        [$assign, $student, $teacher, $plugin, $submission] = $this->setup_project([
+            'attemptreopenmethod' => ASSIGN_ATTEMPT_REOPEN_METHOD_MANUAL,
+            'maxattempts' => -1,
+        ]);
+        comments::add($assign->get_instance()->id, $submission->id, 'main.py', 1, 'First attempt', $teacher->id);
+        $grade = $assign->get_user_grade($student->id, true);
+        $grade->grade = 50;
+        $grade->grader = $teacher->id;
+        $assign->update_grade($grade);
+
+        $this->setUser($student->id);
+        $second = $assign->get_user_submission($student->id, true, 1);
+        $this->assertNotEquals($submission->id, $second->id);
+        $this->assertTrue($plugin->copy_submission($submission, $second));
+        $this->assertCount(2, $plugin->get_project_files($second->id));
+        $this->assertSame(0, comments::count($second->id));
+
+        $method = new \ReflectionMethod($plugin, 'comments_of_viewer');
+        $method->setAccessible(true);
+        $this->assertSame([], $method->invoke($plugin, $second)['comments']);
+        // The comments of the first attempt are still there for the teacher.
+        $this->assertSame(1, comments::count($submission->id));
+    }
+
+    /**
      * Removing the submission or the assignment removes the comments.
      */
     public function test_removed_with_the_submission(): void {
