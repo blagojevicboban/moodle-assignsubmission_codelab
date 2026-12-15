@@ -29,8 +29,8 @@ require_once($CFG->dirroot . '/mod/assign/tests/generator.php');
  * @package    assignsubmission_codelab
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \assign_submission_codelab
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\assign_submission_codelab::class)]
 final class locallib_test extends \advanced_testcase {
     use mod_assign_test_generator;
 

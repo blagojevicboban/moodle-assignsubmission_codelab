@@ -29,8 +29,8 @@ require_once($CFG->dirroot . '/mod/assign/tests/privacy/provider_test.php');
  * @package    assignsubmission_codelab
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \assignsubmission_codelab\privacy\provider
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(provider::class)]
 final class provider_test extends \mod_assign\tests\provider_testcase {
     /**
      * Make an assignment with a submitted project.

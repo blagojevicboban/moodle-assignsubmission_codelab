@@ -22,16 +22,16 @@ namespace assignsubmission_codelab\local;
  * @package    assignsubmission_codelab
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \assignsubmission_codelab\local\project
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(project::class)]
 final class project_test extends \basic_testcase {
     /**
      * File names: the same rule as the run service.
      *
      * @param string $name
      * @param bool $expected
+     * @dataProvider names
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('names')]
     public function test_valid_name(string $name, bool $expected): void {
         $this->assertSame($expected, project::valid_name($name));
     }
@@ -75,8 +75,8 @@ final class project_test extends \basic_testcase {
      *
      * @param string $json
      * @param string $error
+     * @dataProvider bad
      */
-    #[\PHPUnit\Framework\Attributes\DataProvider('bad')]
     public function test_parse_bad(string $json, string $error): void {
         $result = project::parse($json, 3);
         $this->assertSame($error, $result['error']);
