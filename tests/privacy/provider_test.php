@@ -83,4 +83,25 @@ final class provider_test extends \mod_assign\tests\provider_testcase {
         $this->assertFalse($DB->record_exists('assignsubmission_codelab', ['submission' => $submission->id]));
         $this->assertEmpty(get_file_storage()->get_area_files($context->id, 'assignsubmission_codelab', 'submission_files'));
     }
+
+    /**
+     * Deleting for a user removes the comments of a teacher on the project, and the export lists them.
+     */
+    public function test_comments_exported_and_deleted(): void {
+        global $DB;
+        [$assign, $student, $submission] = $this->submit_project();
+        $teacher = $this->getDataGenerator()->create_and_enrol($assign->get_course(), 'editingteacher');
+        \assignsubmission_codelab\local\comments::add($assign->get_instance()->id, $submission->id, 'main.py', 1, 'Fine', $teacher->id);
+        $context = $assign->get_context();
+
+        $exportdata = new assign_plugin_request_data($context, $assign, $submission, [], null);
+        provider::export_submission_user_data($exportdata);
+        $path = [get_string('privacy:path', 'assignsubmission_codelab'), get_string('privacy:comments', 'assignsubmission_codelab')];
+        $data = \core_privacy\local\request\writer::with_context($context)->get_data($path);
+        $this->assertCount(1, $data->comments);
+
+        $requestdata = new assign_plugin_request_data($context, $assign, $submission, [], $student);
+        provider::delete_submission_for_userid($requestdata);
+        $this->assertFalse($DB->record_exists('assignsubmission_codelab_comment', ['submission' => $submission->id]));
+    }
 }

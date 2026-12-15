@@ -41,11 +41,24 @@ class backup_assignsubmission_codelab_subplugin extends backup_subplugin {
         $element = new backup_nested_element(
             'submission_codelab',
             null,
-            ['lang', 'mainfile', 'filecount', 'totalsize', 'testhash', 'testpassed', 'testtotal', 'testrun', 'submission']
+            [
+                'lang', 'mainfile', 'filecount', 'totalsize', 'testhash', 'testpassed', 'testtotal', 'testdetail', 'testrun',
+                'submission',
+            ]
+        );
+        $comments = new backup_nested_element('comments');
+        $comment = new backup_nested_element(
+            'comment',
+            ['id'],
+            ['assignment', 'submission', 'filename', 'line', 'comment', 'userid', 'timecreated']
         );
         $subplugin->add_child($wrapper);
         $wrapper->add_child($element);
+        $wrapper->add_child($comments);
+        $comments->add_child($comment);
         $element->set_source_table('assignsubmission_codelab', ['submission' => backup::VAR_PARENTID]);
+        $comment->set_source_table('assignsubmission_codelab_comment', ['submission' => backup::VAR_PARENTID]);
+        $comment->annotate_ids('user', 'userid');
         $element->annotate_files('assignsubmission_codelab', 'submission_files', 'submission');
         return $subplugin;
     }

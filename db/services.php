@@ -41,4 +41,28 @@ $functions = [
         'loginrequired' => true,
         'capabilities' => 'mod/assign:grade',
     ],
+    'assignsubmission_codelab_add_comment' => [
+        'classname' => 'assignsubmission_codelab\external\add_comment',
+        'description' => 'Add a comment of the teacher on a line of a file of the project of a student.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'mod/assign:grade',
+    ],
+    'assignsubmission_codelab_delete_comment' => [
+        'classname' => 'assignsubmission_codelab\external\delete_comment',
+        'description' => 'Delete a comment of the teacher on the project of a student.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'mod/assign:grade',
+    ],
+    'assignsubmission_codelab_list_comments' => [
+        'classname' => 'assignsubmission_codelab\external\list_comments',
+        'description' => 'The comments of the teacher on the project of a student.',
+        'type' => 'read',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'mod/assign:grade',
+    ],
 ];

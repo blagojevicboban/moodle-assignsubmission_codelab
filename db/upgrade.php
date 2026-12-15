@@ -57,5 +57,26 @@ function xmldb_assignsubmission_codelab_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026121501, 'assignsubmission', 'codelab');
     }
+    if ($oldversion < 2026121502) {
+        // Comments of a teacher on the lines of a project.
+        $table = new xmldb_table('assignsubmission_codelab_comment');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('assignment', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('submission', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('filename', XMLDB_TYPE_CHAR, '40', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('line', XMLDB_TYPE_INTEGER, '6', null, XMLDB_NOTNULL, null, '1');
+            $table->add_field('comment', XMLDB_TYPE_TEXT, null, null, XMLDB_NOTNULL, null, null);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, '0');
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('assignment', XMLDB_KEY_FOREIGN, ['assignment'], 'assign', ['id']);
+            $table->add_key('submission', XMLDB_KEY_FOREIGN, ['submission'], 'assign_submission', ['id']);
+            $table->add_key('userid', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+            $table->add_index('submission_file', XMLDB_INDEX_NOTUNIQUE, ['submission', 'filename', 'line']);
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026121502, 'assignsubmission', 'codelab');
+    }
     return true;
 }

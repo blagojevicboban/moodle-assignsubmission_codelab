@@ -38,7 +38,10 @@ class restore_assignsubmission_codelab_subplugin extends restore_subplugin {
     protected function define_submission_subplugin_structure() {
         $elename = $this->get_namefor('submission');
         $elepath = $this->get_pathfor('/submission_codelab');
-        return [new restore_path_element($elename, $elepath)];
+        return [
+            new restore_path_element($elename, $elepath),
+            new restore_path_element($this->get_namefor('comment'), $this->get_pathfor('/comments/comment')),
+        ];
     }
 
     /**
@@ -55,5 +58,21 @@ class restore_assignsubmission_codelab_subplugin extends restore_subplugin {
         $data->submission = $this->get_mappingid('submission', $data->submission);
         $DB->insert_record('assignsubmission_codelab', $data);
         $this->add_related_files('assignsubmission_codelab', 'submission_files', 'submission', null, $oldsubmissionid);
+    }
+
+    /**
+     * Restore a comment of a teacher on a line of the project.
+     *
+     * @param array|stdClass $data
+     * @return void
+     */
+    public function process_assignsubmission_codelab_comment($data) {
+        global $DB;
+        $data = (object) $data;
+        unset($data->id);
+        $data->assignment = $this->get_new_parentid('assign');
+        $data->submission = $this->get_mappingid('submission', $data->submission);
+        $data->userid = $this->get_mappingid('user', $data->userid, 0);
+        $DB->insert_record('assignsubmission_codelab_comment', $data);
     }
 }

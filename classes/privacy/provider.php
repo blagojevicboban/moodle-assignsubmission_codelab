@@ -55,6 +55,14 @@ class provider implements
             'testpassed' => 'privacy:metadata:testpurpose',
             'testtotal' => 'privacy:metadata:testpurpose',
         ], 'privacy:metadata:tablepurpose');
+        $collection->add_database_table('assignsubmission_codelab_comment', [
+            'submission' => 'privacy:metadata:submissionpurpose',
+            'filename' => 'privacy:metadata:commentfile',
+            'line' => 'privacy:metadata:commentline',
+            'comment' => 'privacy:metadata:commenttext',
+            'userid' => 'privacy:metadata:commentuser',
+            'timecreated' => 'privacy:metadata:commenttime',
+        ], 'privacy:metadata:commentpurpose');
         $collection->link_subsystem('core_files', 'privacy:metadata:filepurpose');
         return $collection;
     }
@@ -107,6 +115,19 @@ class provider implements
         $path[] = get_string('privacy:path', 'assignsubmission_codelab');
         writer::with_context($exportdata->get_context())
             ->export_area_files($path, 'assignsubmission_codelab', self::FILEAREA, $submission->id);
+        $list = \assignsubmission_codelab\local\comments::get_list($submission->id);
+        if ($list) {
+            $items = array_map(fn($c) => [
+                'file' => $c['filename'],
+                'line' => $c['line'],
+                'comment' => $c['comment'],
+                'time' => \core_privacy\local\request\transform::datetime($c['timecreated']),
+            ], $list);
+            writer::with_context($exportdata->get_context())->export_data(
+                array_merge($path, [get_string('privacy:comments', 'assignsubmission_codelab')]),
+                (object) ['comments' => $items]
+            );
+        }
     }
 
     /**
@@ -119,6 +140,7 @@ class provider implements
         global $DB;
         get_file_storage()->delete_area_files($requestdata->get_context()->id, 'assignsubmission_codelab', self::FILEAREA);
         $DB->delete_records('assignsubmission_codelab', ['assignment' => $requestdata->get_assignid()]);
+        \assignsubmission_codelab\local\comments::delete_for_assignment($requestdata->get_assignid());
     }
 
     /**
@@ -140,6 +162,7 @@ class provider implements
             'assignment' => $deletedata->get_assignid(),
             'submission' => $submissionid,
         ]);
+        \assignsubmission_codelab\local\comments::delete_for_submission($submissionid);
     }
 
     /**
@@ -163,5 +186,6 @@ class provider implements
         );
         $params['assignid'] = $deletedata->get_assignid();
         $DB->delete_records_select('assignsubmission_codelab', "assignment = :assignid AND submission $sql", $params);
+        $DB->delete_records_select('assignsubmission_codelab_comment', "assignment = :assignid AND submission $sql", $params);
     }
 }

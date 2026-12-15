@@ -22,6 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+use assignsubmission_codelab\local\comments;
 use assignsubmission_codelab\local\project;
 use assignsubmission_codelab\local\test_runner;
 
@@ -526,6 +527,7 @@ class assign_submission_codelab extends assign_submission_plugin {
             $submission->id
         );
         $DB->delete_records('assignsubmission_codelab', ['submission' => $submission->id]);
+        comments::delete_for_submission($submission->id);
         return true;
     }
 
@@ -537,6 +539,7 @@ class assign_submission_codelab extends assign_submission_plugin {
     public function delete_instance() {
         global $DB;
         $DB->delete_records('assignsubmission_codelab', ['assignment' => $this->assignment->get_instance()->id]);
+        comments::delete_for_assignment($this->assignment->get_instance()->id);
         get_file_storage()->delete_area_files(
             $this->assignment->get_context()->id,
             'assignsubmission_codelab',
@@ -612,6 +615,74 @@ class assign_submission_codelab extends assign_submission_plugin {
     }
 
     /**
+     * The comments of a submission for the page: with the name of the teacher and the time as text.
+     *
+     * @param int $submissionid
+     * @return array list of id, filename, line, comment, teacher and time
+     */
+    public function comments_for_view(int $submissionid): array {
+        $list = comments::get_list($submissionid);
+        $names = [];
+        $out = [];
+        foreach ($list as $item) {
+            if (!isset($names[$item['userid']])) {
+                $user = core_user::get_user($item['userid']);
+                $names[$item['userid']] = $user ? fullname($user) : '';
+            }
+            $out[] = [
+                'id' => $item['id'],
+                'filename' => $item['filename'],
+                'line' => $item['line'],
+                'comment' => $item['comment'],
+                'teacher' => $names[$item['userid']],
+                'time' => userdate($item['timecreated'], get_string('strftimedatetimeshort', 'langconfig')),
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * Whether the student of a submission may read the comments now: a teacher graded the submission and, with a
+     * marking workflow, the grade is released. The grade from the tests (no teacher) does not count.
+     *
+     * @param stdClass $submission
+     * @return bool
+     */
+    private function student_sees_comments(stdClass $submission): bool {
+        if (empty($submission->userid)) {
+            return false;
+        }
+        $grade = $this->assignment->get_user_grade($submission->userid, false, $submission->attemptnumber);
+        $graded = $grade && $grade->grader > 0 && $grade->grade !== null && $grade->grade >= 0;
+        $instance = $this->assignment->get_instance();
+        $state = '';
+        if (!empty($instance->markingworkflow)) {
+            $flags = $this->assignment->get_user_flags($submission->userid, false);
+            $state = $flags && !empty($flags->workflowstate) ? (string) $flags->workflowstate : '';
+        }
+        return comments::visible_to_student($graded, !empty($instance->markingworkflow), $state);
+    }
+
+    /**
+     * The comments the viewer of a submission may see, and whether the viewer may write them.
+     *
+     * @param stdClass $submission
+     * @return array ['comments' => list, 'canedit' => bool, 'userid' => int]
+     */
+    private function comments_of_viewer(stdClass $submission): array {
+        global $USER;
+        $context = $this->assignment->get_context();
+        if (has_capability('mod/assign:grade', $context)) {
+            return ['comments' => $this->comments_for_view($submission->id), 'canedit' => true];
+        }
+        $own = (int) $submission->userid === (int) $USER->id;
+        if ($own && $this->student_sees_comments($submission)) {
+            return ['comments' => $this->comments_for_view($submission->id), 'canedit' => false];
+        }
+        return ['comments' => [], 'canedit' => false];
+    }
+
+    /**
      * The whole project, for reading: an editor with tabs (the plain text of the files when JavaScript does not run).
      *
      * @param stdClass $submission
@@ -635,7 +706,8 @@ class assign_submission_codelab extends assign_submission_plugin {
             'containerid' => $id,
             'lang' => $record ? $record->lang : (string) $this->get_config('lang'),
             'files' => $files,
-        ] + ['run' => true] + $this->run_options()]);
+            'commentsof' => (int) $submission->userid,
+        ] + $this->comments_of_viewer($submission) + ['run' => true] + $this->run_options()]);
         $teacher = $this->teacher_tests($submission);
         if ($teacher !== '') {
             return html_writer::div($out, '', ['id' => $id]) . $teacher;
