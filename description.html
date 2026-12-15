@@ -1,0 +1,48 @@
+<div>
+  <p><strong>CodeLab project submission: Assignments with a Code Editor, Tests and Line Comments</strong></p>
+  <p><em>Students write and submit a project of up to six files in a programming language, in the CodeLab code editor. The server runs the tests, the grade can come from the tests, and the teacher reads, runs and comments the code line by line.</em></p>
+  <div>
+    <a href="https://github.com/blagojevicboban/moodle-assignsubmission_codelab/actions/workflows/ci.yml" target="_blank" rel="noreferrer noopener"><img src="https://github.com/blagojevicboban/moodle-assignsubmission_codelab/actions/workflows/ci.yml/badge.svg" alt="Moodle Plugin CI"></a>
+    <a href="https://moodle.org" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/Moodle-4.5%20to%205.3-orange.svg" alt="Moodle 4.5 to 5.3"></a>
+    <a href="https://github.com/blagojevicboban/moodle-assignsubmission_codelab" target="_blank" rel="noreferrer noopener"><img src="https://img.shields.io/badge/License-GPL%20v3-blue.svg" alt="License GPL v3"></a>
+  </div>
+
+  <hr>
+  <p><strong>What's New in v0.5</strong></p>
+  <ul>
+    <li><strong>Comments on lines:</strong> the teacher chooses a line in the project (click left of the line numbers, or Alt+M), writes a comment, and it shows as a note under the line and in a list under the editor. A click on a comment opens the file and the line. The student reads the comments after a teacher has graded the submission.</li>
+    <li><strong>Draft or submitted:</strong> the grade from the tests is given when the student submits the project, not while it is a draft.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Core features</strong></p>
+  <ul>
+    <li><strong>Code editor for a project:</strong> up to six text files with tabs (add, rename, delete, make main), the Monaco editor with typing help (or none, as for an exam), and starting files that the teacher gives to every new project.</li>
+    <li><strong>Run:</strong> the student runs the program with its own input; programs run on the CodeLab runner or Jobe, never on the Moodle server.</li>
+    <li><strong>Tests on the server:</strong> up to 10 tests, each with an input and the expected output. The student can check the tests and sees how many passed (if the teacher allows it); the tests and expected outputs never reach the browser.</li>
+    <li><strong>Grade from tests:</strong> the grade is the share of the passed tests times the highest grade. A grade that a teacher gave is never changed.</li>
+    <li><strong>For the teacher:</strong> the project in a read-only editor that can be run, the result of every test, "Run tests again", and comments on lines.</li>
+    <li><strong>Standard Moodle behaviour:</strong> Download all submissions, backup and restore, the privacy export and deletion, marking workflow and new attempts work as in any assignment.</li>
+  </ul>
+
+  <hr>
+  <p><strong>Requirements</strong></p>
+  <ul>
+    <li><strong>Moodle:</strong> 4.5 LTS to 5.3.</li>
+    <li><strong><a href="https://marketplace.moodle.com/plugins/tiny_codelab" target="_blank" rel="noreferrer noopener">CodeLab for TinyMCE</a> (tiny_codelab):</strong> the editor and the run service. Install it first.</li>
+    <li><strong>Execution server:</strong> Jobe or the open-source CodeLab runner (github.com/blagojevicboban/codelab-runner), or the optional hosted CodeLab Cloud by Boban Blagojevi&#263; (<a href="https://codelabedu.com" target="_blank" rel="noreferrer noopener">codelabedu.com</a>).</li>
+  </ul>
+
+  <hr>
+  <p><strong>Setup</strong></p>
+  <p>In the settings of an assignment, under Submission types, enable <strong>CodeLab project</strong>; choose the language, the number of files, the starting files, the tests and, if you want, Grade from tests (needs a grade of the type Point).</p>
+
+  <hr>
+  <p><strong>Privacy</strong></p>
+  <p>The files of the project and the comments of the teacher are stored with the submission and are included in the Moodle privacy export and deletion, backup and restore. When a student runs the program or checks the tests, the code and the input are sent to the configured Jobe or CodeLab runner server to compile and run. Implements the Moodle Privacy API.</p>
+
+  <hr>
+  <p>Developed by <strong>Boban Blagojevi&#263;</strong>. Languages: en, sr_lt, sr_cr.<br>
+    Source and issues: <a href="https://github.com/blagojevicboban/moodle-assignsubmission_codelab" target="_blank" rel="noreferrer noopener">github.com/blagojevicboban/moodle-assignsubmission_codelab</a><br>
+    Licensed under the GNU GPL v3 or later.</p>
+</div>
