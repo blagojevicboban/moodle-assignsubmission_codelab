@@ -1,5 +1,7 @@
 # CodeLab project submission (assignsubmission_codelab)
 
+**Website:** [CodeLab on CodeLab Edu](https://codelabedu.com/) · [playground](https://play.codelabedu.com) · [free question packs](https://codelabedu.com/packs)
+
 [![Moodle Plugin CI](https://github.com/blagojevicboban/moodle-assignsubmission_codelab/actions/workflows/ci.yml/badge.svg)](https://github.com/blagojevicboban/moodle-assignsubmission_codelab/actions/workflows/ci.yml)
 
 A submission type for the Moodle **Assignment** activity: the student submits a **project of up to six files** in one
