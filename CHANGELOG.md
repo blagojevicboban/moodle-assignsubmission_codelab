@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.8.0 (2026-12-27)
+
+- Similar projects: a report for the teacher, linked from the page of the assignment. It compares the projects of all
+  students (or teams) by the structure of their code: spaces, comments, names, the order of the functions, the file a
+  function is in and the starting files do not count. The teacher chooses the least similarity (50, 60, 75 or 90%).
+- Two similar projects open side by side, with the matching functions and classes marked and numbered on both sides.
+- The report runs inside Moodle and sends nothing out. It follows the groups, the allocated markers and blind marking.
+  Projects with too little code of their own are left out, and the page says how many.
+- Changes in the starting files: in the view of a submission the teacher sees, line by line, what the student added and
+  removed.
+- Fixed: a student saw how many tests passed in the summary and in the view of the submission also when the assignment
+  hides the result of the tests.
+- Strings in English, Serbian Latin and Serbian Cyrillic, PHPUnit tests.
+
 ## 0.7.0 (2026-12-27)
 
 - Test file: the teacher writes unit tests that call the functions and classes of the project, next to or in place of the

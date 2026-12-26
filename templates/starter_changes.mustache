@@ -1,0 +1,52 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignsubmission_codelab/starter_changes
+
+    What a student changed in the starting files of the assignment, line by line, for the teacher.
+
+    Context variables required for this template:
+    * files - list of name, state, statetext, haslines, lines (sign, before, after, text, removed, added)
+
+    Example context (json):
+    {
+        "files": [
+            {"name": "main.py", "state": "changed", "statetext": "changed", "haslines": true, "lines": [
+                {"sign": "", "before": 1, "after": 1, "text": "x = 1", "removed": false, "added": false},
+                {"sign": "-", "before": 2, "after": "", "text": "pass", "removed": true, "added": false},
+                {"sign": "+", "before": "", "after": 2, "text": "print(x)", "removed": false, "added": true}
+            ]},
+            {"name": "util.py", "state": "same", "statetext": "not changed", "haslines": false, "lines": []}
+        ]
+    }
+}}
+<details class="mt-3" data-region="starter-changes">
+    <summary>{{#str}}starterchanges, assignsubmission_codelab{{/str}}</summary>
+    <p class="text-muted small mt-2 mb-2">{{#str}}starterchangesnote, assignsubmission_codelab{{/str}}</p>
+    {{#files}}
+    <p class="mb-1" data-state="{{state}}"><strong>{{name}}</strong> ({{statetext}})</p>
+    {{#haslines}}
+    <div class="assignsubmission_codelab-code border rounded mb-3" tabindex="0" role="group" aria-label="{{name}}">
+        <div class="assignsubmission_codelab-lines">
+            {{#lines}}
+            <div class="assignsubmission_codelab-line{{#removed}} assignsubmission_codelab-removed{{/removed}}{{#added}} assignsubmission_codelab-added{{/added}}"><span class="assignsubmission_codelab-number" aria-hidden="true">{{before}}</span><span class="assignsubmission_codelab-number" aria-hidden="true">{{after}}</span><span class="assignsubmission_codelab-sign">{{sign}}</span><code>{{text}}</code></div>
+            {{/lines}}
+        </div>
+    </div>
+    {{/haslines}}
+    {{/files}}
+</details>

@@ -207,6 +207,95 @@ class project {
     }
 
     /**
+     * What a student did with the starting files: every file of the two lists with its state, the starting files first.
+     *
+     * Spaces at the end of a file do not count.
+     *
+     * @param array $starter list of ['name', 'text']
+     * @param array $files list of ['name', 'text']
+     * @return array list of ['name', 'state' => same, changed, new or deleted, 'lines' => of a changed or deleted file, see
+     *     line_changes]
+     */
+    public static function changes(array $starter, array $files): array {
+        $before = array_column($starter, 'text', 'name');
+        $after = array_column($files, 'text', 'name');
+        $lines = function (string $text): array {
+            $text = rtrim(str_replace("\r\n", "\n", $text));
+            return $text === '' ? [] : explode("\n", $text);
+        };
+        $list = [];
+        foreach (array_keys($before + $after) as $name) {
+            $name = (string) $name;
+            if (!isset($before[$name])) {
+                $state = 'new';
+            } else if (!isset($after[$name])) {
+                $state = 'deleted';
+            } else {
+                $state = $lines($before[$name]) === $lines($after[$name]) ? 'same' : 'changed';
+            }
+            $shown = $state === 'changed' || $state === 'deleted';
+            $list[] = ['name' => $name, 'state' => $state,
+                'lines' => $shown ? self::line_changes($lines($before[$name]), $lines($after[$name] ?? '')) : []];
+        }
+        return $list;
+    }
+
+    /** The most comparisons of lines; larger changes are shown as all old lines and then all new lines. */
+    const MAX_COMPARISONS = 1000000;
+
+    /**
+     * The changes between two texts, line by line (the longest common subsequence of the lines).
+     *
+     * @param array $before lines
+     * @param array $after lines
+     * @return array list of ['sign' => '-', '+' or '', 'before' => number of the line or '', 'after' => the same, 'text']
+     */
+    public static function line_changes(array $before, array $after): array {
+        // The lines both have at the start and at the end need no comparison.
+        $start = 0;
+        $n = count($before);
+        $m = count($after);
+        while ($start < $n && $start < $m && $before[$start] === $after[$start]) {
+            $start++;
+        }
+        while ($n > $start && $m > $start && $before[$n - 1] === $after[$m - 1]) {
+            $n--;
+            $m--;
+        }
+        // The cell common[i][j] is how many lines the rests of the two texts from the lines i and j have in common.
+        $common = [];
+        $compare = ($n - $start) * ($m - $start) <= self::MAX_COMPARISONS;
+        if ($compare) {
+            $common[$n] = array_fill($start, $m - $start + 1, 0);
+            for ($i = $n - 1; $i >= $start; $i--) {
+                $row = [$m => 0];
+                for ($j = $m - 1; $j >= $start; $j--) {
+                    $row[$j] = $before[$i] === $after[$j] ? $common[$i + 1][$j + 1] + 1 : max($common[$i + 1][$j], $row[$j + 1]);
+                }
+                $common[$i] = $row;
+            }
+        }
+        $list = [];
+        $i = 0;
+        $j = 0;
+        while ($i < count($before) || $j < count($after)) {
+            $middle = $i >= $start && $j >= $start && ($i < $n || $j < $m);
+            if (!$middle || ($compare && $i < $n && $j < $m && $before[$i] === $after[$j])) {
+                $list[] = ['sign' => '', 'before' => $i + 1, 'after' => $j + 1, 'text' => $before[$i]];
+                $i++;
+                $j++;
+            } else if ($i < $n && ($j >= $m || !$compare || $common[$i + 1][$j] >= $common[$i][$j + 1])) {
+                $list[] = ['sign' => '-', 'before' => $i + 1, 'after' => '', 'text' => $before[$i]];
+                $i++;
+            } else {
+                $list[] = ['sign' => '+', 'before' => '', 'after' => $j + 1, 'text' => $after[$j]];
+                $j++;
+            }
+        }
+        return $list;
+    }
+
+    /**
      * Whether a project has no code: no file, or only blank files.
      *
      * @param array $files list of ['name', 'text']

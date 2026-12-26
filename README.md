@@ -7,7 +7,7 @@
 A submission type for the Moodle **Assignment** activity: the student submits a **project of up to six files** in one
 programming language, written in the CodeLab code editor (Monaco), and the teacher reads, runs and grades it.
 
-> Status: **alpha (0.7.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
+> Status: **alpha (0.8.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
 > the tests, the results of every test for the teacher and the comments of the teacher on lines are done.
 
 Requires Moodle 4.5 to 5.3 and the plugin `tiny_codelab` (the editor and the run service). Programs run on the CodeLab
@@ -63,6 +63,20 @@ and the line, and a comment can be deleted. The student reads the comments in th
 teacher has graded it (the grade from the tests does not count; with a marking workflow, after the grade is released).
 Comments are kept in backup and restore and in the privacy export of the student, and are deleted with the submission.
 A comment on a line that is not in the file any more stays in the list, marked as an old line.
+
+## Similar projects
+
+The teacher finds the link **Similar projects** on the page of the assignment. The report lists the pairs of projects whose
+code has a similar structure, the most similar first, and opens a pair side by side with the matching functions marked.
+
+- Spaces, comments, the names of variables and functions, the order of the functions, the file a function is in and the
+  starting files of the assignment do not count. Data files (`txt`, `csv`, `json` and the like) are not compared.
+- Projects with only a line or two of their own code are left out: short solutions of one task are always alike.
+- Everything runs inside Moodle, nothing is sent out. Teachers see only the groups and the students they may grade, and
+  with blind marking no names.
+- Similar code is not a proof of copying. Look at both projects and talk to the students.
+
+In the view of a submission, **Changes in the starting files** shows line by line what the student added and removed.
 
 ## Install
 

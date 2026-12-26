@@ -50,3 +50,80 @@
 .assignsubmission_codelab-editor {
     overflow: hidden;
 }
+
+/* Two similar projects side by side (template similarity_pair). */
+.assignsubmission_codelab-code {
+    max-height: 70vh;
+    overflow: auto;
+    font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-size: .8125rem;
+}
+
+.assignsubmission_codelab-lines {
+    display: inline-block;
+    min-width: 100%;
+}
+
+.assignsubmission_codelab-line,
+.assignsubmission_codelab-part {
+    border-left: 4px solid transparent;
+    min-height: 1.4em;
+    white-space: pre;
+}
+
+.assignsubmission_codelab-line code {
+    color: inherit;
+    font-size: inherit;
+    white-space: pre;
+}
+
+.assignsubmission_codelab-part {
+    padding-left: .5rem;
+    font-weight: 600;
+}
+
+.assignsubmission_codelab-number {
+    display: inline-block;
+    width: 3em;
+    padding-right: .75em;
+    color: #6a737b;
+    text-align: right;
+    user-select: none;
+}
+
+.assignsubmission_codelab-match1 {
+    background: rgba(255, 193, 7, .16);
+    border-left-color: #b58900;
+}
+
+.assignsubmission_codelab-match2 {
+    background: rgba(13, 110, 253, .1);
+    border-left-color: #0d6efd;
+}
+
+.assignsubmission_codelab-match3 {
+    background: rgba(25, 135, 84, .12);
+    border-left-color: #198754;
+}
+
+.assignsubmission_codelab-match4 {
+    background: rgba(214, 51, 132, .1);
+    border-left-color: #d63384;
+}
+
+/* The changes in the starting files (template starter_changes). */
+.assignsubmission_codelab-sign {
+    display: inline-block;
+    width: 1.5em;
+    font-weight: 600;
+}
+
+.assignsubmission_codelab-removed {
+    background: rgba(220, 53, 69, .12);
+    border-left-color: #b02a37;
+}
+
+.assignsubmission_codelab-added {
+    background: rgba(25, 135, 84, .12);
+    border-left-color: #198754;
+}

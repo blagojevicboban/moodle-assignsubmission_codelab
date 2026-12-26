@@ -24,8 +24,10 @@
 
 use assignsubmission_codelab\local\comments;
 use assignsubmission_codelab\local\project;
+use assignsubmission_codelab\local\similarity_report;
 use assignsubmission_codelab\local\test_runner;
 use assignsubmission_codelab\local\testfile;
+use mod_assign\output\assign_header;
 
 /** File area of the files of a project, the item id is the submission id. */
 define('ASSIGNSUBMISSION_CODELAB_FILEAREA', 'submission_files');
@@ -704,14 +706,23 @@ class assign_submission_codelab extends assign_submission_plugin {
     }
 
     /**
+     * The files every new project starts with.
+     *
+     * @return array list of ['name', 'text']
+     */
+    public function get_starter_files(): array {
+        return project::parse((string) $this->get_config('starter'))['files'];
+    }
+
+    /**
      * Whether the files are those the teacher gave, unchanged: a student who changed nothing has submitted nothing.
      *
      * @param array $files list of ['name', 'text']
      * @return bool
      */
     private function is_starter(array $files): bool {
-        $starter = json_decode((string) $this->get_config('starter'), true);
-        if (!is_array($starter) || !$starter) {
+        $starter = $this->get_starter_files();
+        if (!$starter) {
             return false;
         }
         $normal = fn(array $list) => array_map(
@@ -733,6 +744,105 @@ class assign_submission_codelab extends assign_submission_plugin {
     }
 
     /**
+     * Whether the viewer may see how many tests a project passed: a teacher always, a student when the assignment says so.
+     *
+     * @return bool
+     */
+    private function viewer_sees_result(): bool {
+        return $this->get_config('showresults') || has_capability('mod/assign:grade', $this->assignment->get_context());
+    }
+
+    /**
+     * What the student changed in the starting files, for the teacher.
+     *
+     * @param array $files list of ['name', 'text']
+     * @return string html, empty when the user may not grade or there are no starting files
+     */
+    private function starter_changes(array $files): string {
+        global $OUTPUT;
+        $starter = $this->get_starter_files();
+        if (!$starter || !has_capability('mod/assign:grade', $this->assignment->get_context())) {
+            return '';
+        }
+        return $OUTPUT->render_from_template('assignsubmission_codelab/starter_changes', [
+            'files' => array_map(fn($file) => [
+                'name' => $file['name'],
+                'state' => $file['state'],
+                'statetext' => get_string('starterstate' . $file['state'], 'assignsubmission_codelab'),
+                'haslines' => (bool) $file['lines'],
+                'lines' => array_map(fn($line) => $line + [
+                    'removed' => $line['sign'] === '-',
+                    'added' => $line['sign'] === '+',
+                ], $file['lines']),
+            ], project::changes($starter, $files)),
+        ]);
+    }
+
+    /**
+     * On the page of the assignment, for the teacher: the link to the report of similar projects.
+     *
+     * @return string html
+     */
+    public function view_header() {
+        if (!has_capability('mod/assign:grade', $this->assignment->get_context())) {
+            return '';
+        }
+        $link = html_writer::link(
+            similarity_report::url($this->assignment),
+            get_string('similarity', 'assignsubmission_codelab')
+        );
+        return html_writer::div($link, 'mb-3', ['data-region' => 'assignsubmission_codelab-similarity']);
+    }
+
+    /**
+     * A page of the plugin: the report of similar projects, or two of them side by side.
+     *
+     * @param string $action
+     * @return string html
+     */
+    public function view_page($action) {
+        global $OUTPUT;
+        if ($action !== 'similarity' || !$this->is_enabled()) {
+            return '';
+        }
+        require_capability('mod/assign:grade', $this->assignment->get_context());
+        $cm = $this->assignment->get_course_module();
+        $first = optional_param('first', 0, PARAM_INT);
+        $second = optional_param('second', 0, PARAM_INT);
+        $level = optional_param('level', similarity_report::LEVEL, PARAM_INT);
+        if (!in_array($level, similarity_report::LEVELS, true)) {
+            $level = similarity_report::LEVEL;
+        }
+        core_php_time_limit::raise(300);
+        $report = new similarity_report($this->assignment, $this, (int) groups_get_activity_group($cm, true));
+        $title = get_string('similarity', 'assignsubmission_codelab');
+        if ($first || $second) {
+            $body = $OUTPUT->render_from_template(
+                'assignsubmission_codelab/similarity_pair',
+                $report->pair_context($first, $second, $level)
+            );
+        } else {
+            $levels = [];
+            foreach (similarity_report::LEVELS as $value) {
+                $levels[$value] = get_string('percents', 'core', $value);
+            }
+            $select = new single_select(similarity_report::url($this->assignment), 'level', $levels, $level, null);
+            $select->set_label(get_string('similaritylevel', 'assignsubmission_codelab'));
+            $body = groups_print_activity_menu($cm, similarity_report::url($this->assignment, ['level' => $level]), true)
+                . $OUTPUT->render($select)
+                . $OUTPUT->render_from_template('assignsubmission_codelab/similarity_report', $report->pairs_context($level));
+        }
+        $renderer = $this->assignment->get_renderer();
+        return $renderer->render(new assign_header(
+            $this->assignment->get_instance(),
+            $this->assignment->get_context(),
+            false,
+            $cm->id,
+            $title
+        )) . $OUTPUT->heading($title, 3) . $body . $renderer->render_footer();
+    }
+
+    /**
      * One line for the table of submissions: the count of files and their size.
      *
      * @param stdClass $submission
@@ -750,7 +860,7 @@ class assign_submission_codelab extends assign_submission_plugin {
             'size' => display_size((int) $record->totalsize),
             'lang' => s(get_string('lang_' . $record->lang, 'tiny_codelab')),
         ]);
-        $result = $this->current_test_result($submission->id);
+        $result = $this->viewer_sees_result() ? $this->current_test_result($submission->id) : null;
         if ($result) {
             $summary .= '. ' . get_string('testsof', 'assignsubmission_codelab', (object) $result);
         }
@@ -869,13 +979,14 @@ class assign_submission_codelab extends assign_submission_plugin {
             'files' => $files,
             'commentsof' => (int) $submission->userid,
         ] + $this->comments_of_viewer($submission) + ['run' => true] + $this->run_options()]);
+        $changes = $this->starter_changes($files);
         $teacher = $this->teacher_tests($submission);
         if ($teacher !== '') {
-            return html_writer::div($out, '', ['id' => $id]) . $teacher;
+            return html_writer::div($out, '', ['id' => $id]) . $teacher . $changes;
         }
-        $result = $this->current_test_result($submission->id);
+        $result = $this->viewer_sees_result() ? $this->current_test_result($submission->id) : null;
         $note = $result ? html_writer::div(get_string('testsof', 'assignsubmission_codelab', (object) $result), 'mt-2') : '';
-        return html_writer::div($out, '', ['id' => $id]) . $note;
+        return html_writer::div($out, '', ['id' => $id]) . $note . $changes;
     }
 
     /**
