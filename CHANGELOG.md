@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.0 (2026-12-26)
+
+- Upload ZIP: a student who works in an IDE (VS Code, IntelliJ, Visual Studio) loads a project from a ZIP archive into
+  the editor. Folders are left out, and so are the folders and hidden files that an IDE or a build makes (`bin`, `obj`,
+  `target`, `node_modules`, `.vs`). The main program is found by its name or by its main function. The editor says which
+  files were loaded and which were not, and asks before it replaces files with text in them.
+- An archive with more files than the assignment allows, with two files of one name, with a password or over 20 MB is
+  refused and nothing changes. The archive is read in the browser; only the files of the project are saved.
+- Download ZIP: the files as they are in the editor, for the student and for the teacher who reads a submission.
+- The starting files of an assignment can be loaded and downloaded in the same way.
+- Needs tiny_codelab 1.52.2. Strings in English, Serbian Latin and Serbian Cyrillic, tests of the ZIP reader (Node).
+
 ## 0.5.1 (2026-12-15)
 
 - Grade from tests now waits for the submission: a project that is still a draft is not graded when it is saved; the grade

@@ -23,7 +23,8 @@
     * assignsubmission_codelab-tabs
 
     Data attributes required for JS:
-    * data-region: tabs, add, rename, delete, setmain, namerow, nameinput, nameok, namecancel, error, editor, tools
+    * data-region: tabs, add, rename, delete, setmain, namerow, nameinput, nameok, namecancel, error, editor, tools, zipdownload, zipupload,
+      zipfile, zipstatus
 
     Context variables required for this template:
     * readonly - true when the files can only be read
@@ -54,8 +55,16 @@
             <button type="button" class="btn btn-secondary" data-region="delete">{{#str}}deletefile, assignsubmission_codelab{{/str}}</button>
         </div>
         {{/readonly}}
+        <div class="btn-group btn-group-sm" role="group" aria-label="{{#str}}zipproject, assignsubmission_codelab{{/str}}">
+            {{^readonly}}
+            <button type="button" class="btn btn-secondary" data-region="zipupload">{{#str}}zipupload, assignsubmission_codelab{{/str}}</button>
+            {{/readonly}}
+            <button type="button" class="btn btn-secondary" data-region="zipdownload">{{#str}}zipdownload, assignsubmission_codelab{{/str}}</button>
+        </div>
     </div>
     {{^readonly}}
+    <input type="file" accept=".zip,application/zip" data-region="zipfile" aria-label="{{#str}}zipupload, assignsubmission_codelab{{/str}}" hidden>
+    <div class="small my-2" role="status" aria-live="polite" data-region="zipstatus"></div>
     <div class="assignsubmission_codelab-namerow form-inline my-2" data-region="namerow" hidden>
         <label class="mr-2 me-2" for="assignsubmission_codelab-name">{{#str}}filename, assignsubmission_codelab{{/str}}</label>
         <input type="text" class="form-control form-control-sm mr-2 me-2" id="assignsubmission_codelab-name"

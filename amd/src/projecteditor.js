@@ -28,7 +28,7 @@ import {showRunning, showResult, showError} from 'tiny_codelab/console';
 import Templates from 'core/templates';
 import Notification from 'core/notification';
 import Ajax from 'core/ajax';
-import {getStrings} from 'core/str';
+import {getString, getStrings} from 'core/str';
 import {setup as setupComments} from 'assignsubmission_codelab/linecomments';
 
 /** The most files and the rule of a name: the same as the run service of tiny_codelab (and the PHP side of this plugin). */
@@ -174,6 +174,106 @@ const setupRun = (root, config, strings, files) => {
 };
 
 /**
+ * The button "Download ZIP": the files as they are in the editor now, also those not saved.
+ *
+ * @param {HTMLElement} root the box
+ * @param {Array<{name: string, text: string}>} files the files of the project, read when the button is pressed
+ */
+const setupDownload = (root, files) => {
+    root.querySelector('[data-region="zipdownload"]').addEventListener('click', async() => {
+        try {
+            const {downloadZip} = await import('tiny_codelab/zip-lazy');
+            downloadZip(files, 'codelab-project.zip');
+        } catch (e) {
+            Notification.exception(e);
+        }
+    });
+};
+
+/**
+ * What the student is told after a project was loaded from an archive.
+ *
+ * @param {{files: Array, skipped: string[], folders: boolean}} project see readProject
+ * @returns {Promise<string>}
+ */
+const importMessage = async(project) => {
+    const parts = [await getString('ziploaded', COMPONENT, project.files.map((f) => f.name).join(', '))];
+    if (project.folders) {
+        parts.push(await getString('zipfolders', COMPONENT));
+    }
+    if (project.skipped.length) {
+        const shown = project.skipped.slice(0, 10).join(', ') + (project.skipped.length > 10 ? ', ...' : '');
+        parts.push(await getString('zipskipped', COMPONENT, shown));
+    }
+    return parts.join(' ');
+};
+
+/**
+ * The button "Upload ZIP": the files of an archive in place of the files of the project.
+ *
+ * @param {HTMLElement} root the box
+ * @param {Object} config see mount
+ * @param {Array<{name: string, text: string}>} files the files of the project now
+ * @param {function(string): void} showError
+ * @param {function(Array): void} replace takes the new files
+ */
+const setupUpload = (root, config, files, showError, replace) => {
+    const input = root.querySelector('[data-region="zipfile"]');
+    const button = root.querySelector('[data-region="zipupload"]');
+    const status = root.querySelector('[data-region="zipstatus"]');
+    const load = async(archive) => {
+        const {readProject, ZipError, MAX_ARCHIVE} = await import('assignsubmission_codelab/zipimport-lazy');
+        try {
+            if (archive.size > MAX_ARCHIVE) {
+                throw new ZipError('errorziplarge');
+            }
+            const project = await readProject(await archive.arrayBuffer(), {
+                lang: config.lang,
+                maxfiles: config.maxfiles,
+                mainnames: [files[0].name, mainFileName(config.lang)],
+                validname: (name) => nameProblem(name, []) === '',
+            });
+            if (files.some((f) => f.text.trim() !== '')) {
+                try {
+                    await Notification.saveCancelPromise(await getString('zipupload', COMPONENT),
+                        await getString('zipconfirm', COMPONENT), await getString('zipreplace', COMPONENT));
+                } catch (e) {
+                    return;
+                }
+            }
+            replace(project.files);
+            status.textContent = await importMessage(project);
+        } catch (e) {
+            if (!(e instanceof ZipError)) {
+                throw e;
+            }
+            showError(await getString(e.id, COMPONENT, e.param));
+        }
+    };
+    button.addEventListener('click', () => input.click());
+    // The file input is a part of the form of Moodle: its changes are not changes of the form.
+    input.addEventListener('change', async(event) => {
+        event.stopPropagation();
+        const archive = input.files[0];
+        if (!archive) {
+            return;
+        }
+        showError('');
+        status.textContent = '';
+        button.disabled = true;
+        try {
+            await load(archive);
+        } catch (e) {
+            Notification.exception(e);
+        } finally {
+            // The same archive can be chosen again.
+            input.value = '';
+            button.disabled = false;
+        }
+    });
+};
+
+/**
  * The project in a box: state, tabs and buttons.
  *
  * @param {HTMLElement} root the box made from the template
@@ -309,6 +409,7 @@ const mount = async(root, config, strings) => {
     if (config.run) {
         setupRun(root, config, strings, files);
     }
+    setupDownload(root, files);
     if (config.readonly) {
         return;
     }
@@ -347,6 +448,13 @@ const mount = async(root, config, strings) => {
         drawTabs();
         changed();
     };
+    setupUpload(root, config, files, showError, (loaded) => {
+        closeName();
+        files.splice(0, files.length, ...loaded);
+        active = 0;
+        drawTabs();
+        changed();
+    });
     part('nameok').addEventListener('click', acceptName);
     part('namecancel').addEventListener('click', closeName);
     nameInput.addEventListener('keydown', (e) => {

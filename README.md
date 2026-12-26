@@ -7,7 +7,7 @@
 A submission type for the Moodle **Assignment** activity: the student submits a **project of up to six files** in one
 programming language, written in the CodeLab code editor (Monaco), and the teacher reads, runs and grades it.
 
-> Status: **alpha (0.5.1)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
+> Status: **alpha (0.6.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
 > the tests, the results of every test for the teacher and the comments of the teacher on lines are done.
 
 Requires Moodle 4.5 to 5.3 and the plugin `tiny_codelab` (the editor and the run service). Programs run on the CodeLab
@@ -20,6 +20,18 @@ runner or Jobe, never on the Moodle server.
 - Each file is text, up to 64 KB.
 - Files are stored as Moodle files, so **Download all submissions**, backup and restore and the privacy export work as
   for any assignment.
+
+## ZIP archives
+
+**Upload ZIP** loads a project made in an IDE into the editor, in place of the files there; the student then saves the
+submission as usual. The archive is read in the browser (Chrome or Edge 103, Firefox 113, Safari 16.4 or newer).
+
+- Folders are not kept: the files of all folders go to one flat folder, so two files may not have the same name.
+- Hidden files, folders of an IDE or a build (`bin`, `obj`, `out`, `target`, `node_modules`, `__pycache__`), project files
+  such as `.csproj`, binary files, files over 64 KB and names that are not allowed are left out.
+- An archive with more files than the assignment allows is refused.
+
+**Download ZIP** saves the files as they are in the editor, also for the teacher who reads a submission.
 
 ## Comments on lines
 
