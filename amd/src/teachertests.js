@@ -30,16 +30,20 @@ const COMPONENT = 'assignsubmission_codelab';
  * Show the result of a run: the summary and a line for every test, or a message when the tests could not run.
  *
  * @param {HTMLElement} box the box of the tests
- * @param {Object} answer status, summary and lines of the external function
+ * @param {Object} answer status, summary, lines and problem of the external function
  * @param {Object<string, string>} strings
  */
 const show = (box, answer, strings) => {
     const summary = box.querySelector('[data-region="summary"]');
     const list = box.querySelector('[data-region="lines"]');
+    const problem = box.querySelector('[data-region="problem"]');
     list.textContent = '';
+    problem.textContent = answer.problem || '';
+    problem.hidden = !answer.problem;
     if (answer.status !== 'done') {
         const nothing = answer.status === 'notests' || answer.status === 'nosubmission';
-        summary.textContent = nothing ? strings.rerunnone : strings.testsbusy;
+        const failed = answer.status === 'toomany' ? strings.reruntoomany : strings.testsbusy;
+        summary.textContent = nothing ? strings.rerunnone : failed;
         return;
     }
     summary.textContent = answer.summary;
@@ -65,7 +69,7 @@ export const init = async({containerid, cmid, userid}) => {
     if (!button) {
         return;
     }
-    const keys = ['rerunnone', 'testsbusy'];
+    const keys = ['rerunnone', 'reruntoomany', 'testsbusy'];
     const values = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
     const strings = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
     button.addEventListener('click', async() => {

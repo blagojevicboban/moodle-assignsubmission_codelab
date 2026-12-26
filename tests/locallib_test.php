@@ -16,7 +16,6 @@
 
 namespace assignsubmission_codelab;
 
-use assignsubmission_codelab\local\project;
 use mod_assign_test_generator;
 
 defined('MOODLE_INTERNAL') || die();
@@ -104,7 +103,7 @@ final class locallib_test extends \advanced_testcase {
         $submission->status = ASSIGN_SUBMISSION_STATUS_SUBMITTED;
         $files = [['name' => 'main.py', 'text' => "print(1)\n"]];
         // The result of a check on these very files (the server run is not made in a unit test).
-        $plugin->save_test_result($submission->id, project::hash($files), 2, 3);
+        $plugin->save_test_result($submission->id, $plugin->test_hash($files), 2, 3);
 
         $this->assertTrue($plugin->save($submission, $this->form_data($files)));
 
@@ -132,7 +131,7 @@ final class locallib_test extends \advanced_testcase {
         $assign->update_grade($grade);
         $submission->status = ASSIGN_SUBMISSION_STATUS_SUBMITTED;
         $files = [['name' => 'main.py', 'text' => "print(1)\n"]];
-        $plugin->save_test_result($submission->id, project::hash($files), 1, 1);
+        $plugin->save_test_result($submission->id, $plugin->test_hash($files), 1, 1);
 
         $this->assertTrue($plugin->save($submission, $this->form_data($files)));
 
@@ -152,7 +151,7 @@ final class locallib_test extends \advanced_testcase {
         $submission = $assign->get_user_submission($student->id, true);
         $submission->status = ASSIGN_SUBMISSION_STATUS_DRAFT;
         $files = [['name' => 'main.py', 'text' => "print(1)\n"]];
-        $plugin->save_test_result($submission->id, project::hash($files), 1, 2);
+        $plugin->save_test_result($submission->id, $plugin->test_hash($files), 1, 2);
 
         $this->assertTrue($plugin->save($submission, $this->form_data($files)));
         $grade = $assign->get_user_grade($student->id, false);
@@ -173,7 +172,7 @@ final class locallib_test extends \advanced_testcase {
         ]);
         $submission = $assign->get_user_submission($student->id, true);
         $files = [['name' => 'main.py', 'text' => "print(1)\n"]];
-        $plugin->save_test_result($submission->id, project::hash($files), 1, 1);
+        $plugin->save_test_result($submission->id, $plugin->test_hash($files), 1, 1);
 
         $this->assertTrue($plugin->save($submission, $this->form_data($files)));
 
@@ -202,7 +201,7 @@ final class locallib_test extends \advanced_testcase {
         $submission = $assign->get_user_submission($student->id, true);
         $files = [['name' => 'main.py', 'text' => 'print(1)']];
         $this->assertTrue($plugin->save($submission, $this->form_data($files)));
-        $plugin->save_test_result($submission->id, project::hash($files), 1, 3, 'pfx');
+        $plugin->save_test_result($submission->id, $plugin->test_hash($files), 1, 3, 'pfx');
         $result = $plugin->current_test_result($submission->id);
         $this->assertSame('pf', $result['detail']);
         $this->assertSame(1, $result['passed']);
@@ -286,5 +285,69 @@ final class locallib_test extends \advanced_testcase {
         $this->assertTrue($showlink);
         $this->assertStringContainsString('1', $summary);
         $this->assertStringContainsString('main.py', $plugin->view($submission));
+    }
+
+    /**
+     * A test file: its tests are counted and named for the teacher, it takes the place of one file, and a result is not
+     * good any more when the tests change.
+     */
+    public function test_test_file(): void {
+        [$assign, $student, $plugin] = $this->setup_assignment([
+            'assignsubmission_codelab_maxfiles' => 6,
+            'assignsubmission_codelab_tests' => "1\n===\n1",
+            'assignsubmission_codelab_testfile' => "def test_one():\r\n    pass\r\ndef test_two():\r\n    pass\r\n",
+        ]);
+        $this->assertSame(3, $plugin->count_tests());
+        $this->assertSame(5, $plugin->max_files());
+
+        $submission = $assign->get_user_submission($student->id, true);
+        $files = [['name' => 'main.py', 'text' => 'print(1)']];
+        $plugin->save($submission, $this->form_data($files));
+        $plugin->save_test_result($submission->id, $plugin->test_hash($files), 1, 3, 'pfe');
+        $lines = $plugin->describe_result($plugin->current_test_result($submission->id), [1 => 'expected 1, got 2'])['lines'];
+        $this->assertSame('Test 1: passed', $lines[0]);
+        $this->assertSame('Test 2 (test_one): failed: expected 1, got 2', $lines[1]);
+        $this->assertStringStartsWith('Test 3 (test_two): ', $lines[2]);
+
+        $plugin->set_config('testfile', "def test_one():\n    pass\ndef test_other():\n    pass\n");
+        $this->assertNull($plugin->current_test_result($submission->id));
+        // Another language has no test file.
+        $plugin->set_config('lang', 'mysql');
+        $this->assertSame(1, $plugin->count_tests());
+        $this->assertSame(6, $plugin->max_files());
+    }
+
+    /**
+     * A copy of the assignment (backup and restore) keeps the test file.
+     */
+    public function test_copy_of_assignment_keeps_test_file(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/course/lib.php');
+        $testfile = "def test_one():\n    assert 1 < 2 and '<b>'\n";
+        [$assign] = $this->setup_assignment(['assignsubmission_codelab_testfile' => $testfile]);
+        $this->setAdminUser();
+        $cm = get_fast_modinfo($assign->get_course())->get_cm($assign->get_course_module()->id);
+        $copy = duplicate_module($assign->get_course(), $cm);
+        // Moodle 5.2 has another function for this, Moodle 4.5 has only this one.
+        $this->resetDebugging();
+        $context = \context_module::instance($copy->id);
+        $plugin = (new \assign($context, null, null))->get_submission_plugin_by_type('codelab');
+        $this->assertSame($testfile, $plugin->get_test_file());
+        $this->assertSame(1, $plugin->count_tests());
+    }
+
+    /**
+     * The settings form refuses a test file without tests.
+     */
+    public function test_test_file_validation(): void {
+        [, , $plugin] = $this->setup_assignment();
+        $data = [
+            'assignsubmission_codelab_enabled' => 1,
+            'assignsubmission_codelab_lang' => 'python',
+            'assignsubmission_codelab_testfile' => 'print(1)',
+        ];
+        $this->assertArrayHasKey('assignsubmission_codelab_testfile', $plugin->settings_validation($data, []));
+        $data['assignsubmission_codelab_lang'] = 'mysql';
+        $this->assertSame([], $plugin->settings_validation($data, []));
     }
 }

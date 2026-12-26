@@ -1,0 +1,122 @@
+@@IMPORTS@@ class CodelabTest : CodelabAssert { @@TESTS@@
+    static void Main()
+    {
+        string[] first = ((System.Console.In.ReadLine() ?? "") + " 0").Split(' ');
+        System.IO.TextWriter output = System.Console.Out;
+        string mark = "\n##" + first[0] + ":";
+        string[] names = {@@NAMES@@};
+        output.WriteLine(mark + "ready");
+        output.Flush();
+        for (int i = int.Parse(first[1]); i < names.Length; i++)
+        {
+            string result = "p:";
+            try
+            {
+                typeof(CodelabTest).GetMethod(names[i], System.Reflection.BindingFlags.Instance
+                    | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public
+                    | System.Reflection.BindingFlags.NonPublic).Invoke(new CodelabTest(), null);
+            }
+            catch (System.Reflection.TargetInvocationException e)
+            {
+                System.Exception cause = e.InnerException;
+                string text = cause.GetType().Name;
+                try { text = cause is CodelabFail ? cause.Message : text + ": " + cause.Message; } catch (System.Exception) { }
+                text = System.Text.RegularExpressions.Regex.Replace(text, "\\s+", " ");
+                result = (cause is CodelabFail ? "f:" : "e:") + text.Substring(0, System.Math.Min(300, text.Length));
+            }
+            output.WriteLine(mark + i + ":" + result);
+            output.Flush();
+        }
+        output.WriteLine(mark + "end");
+        output.Flush();
+        System.Environment.Exit(0);
+    }
+}
+
+class CodelabFail : System.Exception
+{
+    public CodelabFail(string text, string msg) : base(text + (msg == "" ? "" : ": " + msg)) { }
+}
+
+class CodelabAssert
+{
+    static string Show(object v)
+    {
+        if (v == null) { return "null"; }
+        if (v is string) { return "\"" + v + "\""; }
+        var many = v as System.Collections.IEnumerable;
+        if (many != null)
+        {
+            var items = new System.Collections.Generic.List<string>();
+            foreach (var x in many) { items.Add(Show(x)); }
+            return "[" + string.Join(", ", items.ToArray()) + "]";
+        }
+        return System.Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture);
+    }
+    static bool IsNumber(object v)
+    {
+        return v is sbyte || v is byte || v is short || v is ushort || v is int || v is uint
+            || v is long || v is ulong || v is float || v is double || v is decimal;
+    }
+    static bool Same(object a, object b)
+    {
+        if (a == null || b == null) { return a == null && b == null; }
+        if (IsNumber(a) && IsNumber(b))
+        {
+            if (a is float || a is double || b is float || b is double)
+            {
+                return System.Convert.ToDouble(a).Equals(System.Convert.ToDouble(b));
+            }
+            return System.Convert.ToDecimal(a) == System.Convert.ToDecimal(b);
+        }
+        var map = a as System.Collections.IDictionary;
+        var other = b as System.Collections.IDictionary;
+        if (map != null && other != null)
+        {
+            if (map.Count != other.Count) { return false; }
+            foreach (var key in map.Keys)
+            {
+                if (!other.Contains(key) || !Same(map[key], other[key])) { return false; }
+            }
+            return true;
+        }
+        var many = a as System.Collections.IEnumerable;
+        var more = b as System.Collections.IEnumerable;
+        if (many != null && more != null && !(a is string) && !(b is string))
+        {
+            var x = many.GetEnumerator();
+            var y = more.GetEnumerator();
+            while (true)
+            {
+                bool left = x.MoveNext();
+                if (left != y.MoveNext()) { return false; }
+                if (!left) { return true; }
+                if (!Same(x.Current, y.Current)) { return false; }
+            }
+        }
+        return a.Equals(b);
+    }
+    protected static void AssertTrue(bool c, string msg = "")
+    {
+        if (!c) { throw new CodelabFail("expected true, got false", msg); }
+    }
+    protected static void AssertFalse(bool c, string msg = "")
+    {
+        if (c) { throw new CodelabFail("expected false, got true", msg); }
+    }
+    protected static void AssertEq(object a, object b, string msg = "")
+    {
+        if (!Same(a, b)) { throw new CodelabFail("expected " + Show(b) + ", got " + Show(a), msg); }
+    }
+    protected static void AssertNe(object a, object b, string msg = "")
+    {
+        if (Same(a, b)) { throw new CodelabFail("expected a value other than " + Show(b), msg); }
+    }
+    protected static void AssertNear(double a, double b, double eps = 1e-6, string msg = "")
+    {
+        if (!(System.Math.Abs(a - b) <= eps))
+        {
+            throw new CodelabFail("expected " + Show(b) + " +- " + Show(eps) + ", got " + Show(a), msg);
+        }
+    }
+}

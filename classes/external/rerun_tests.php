@@ -16,8 +16,6 @@
 
 namespace assignsubmission_codelab\external;
 
-use assignsubmission_codelab\local\project;
-use assignsubmission_codelab\local\test_runner;
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
@@ -54,7 +52,8 @@ class rerun_tests extends external_api {
      *
      * @param int $cmid
      * @param int $userid
-     * @return array status (done, notests, nosubmission, or the status of the run that failed), summary and lines
+     * @return array status (done, notests, nosubmission, toomany, or the status of the run that failed), summary,
+     *     lines and problem
      */
     public static function execute(int $cmid, int $userid): array {
         $params = self::validate_parameters(self::execute_parameters(), ['cmid' => $cmid, 'userid' => $userid]);
@@ -68,8 +67,8 @@ class rerun_tests extends external_api {
         if (!$plugin || !$plugin->is_enabled()) {
             throw new \moodle_exception('nopermissions', 'error', '', 'tests');
         }
-        $tests = $plugin->get_tests();
-        if (!$tests) {
+        $total = $plugin->count_tests();
+        if (!$total) {
             return self::result('notests');
         }
         $submission = $assign->get_user_submission($params['userid'], false);
@@ -77,21 +76,24 @@ class rerun_tests extends external_api {
         if (!$files) {
             return self::result('nosubmission');
         }
-        $lang = (string) ($plugin->get_config('lang') ?: 'python');
-        $outcome = test_runner::run($context->id, $lang, $files, $tests, null, $plugin->get_setup());
+        $outcome = $plugin->run_all_tests($files);
         if ($outcome['status'] !== 'done') {
             return self::result($outcome['status']);
         }
-        $plugin->save_test_result($submission->id, project::hash($files), $outcome['passed'], count($tests), $outcome['detail']);
+        $plugin->save_test_result($submission->id, $plugin->test_hash($files), $outcome['passed'], $total, $outcome['detail']);
         $plugin->apply_autograde($submission, $files);
-        return self::result('done', $plugin->describe_result($plugin->current_test_result($submission->id)));
+        $result = $plugin->current_test_result($submission->id);
+        return self::result(
+            'done',
+            $plugin->describe_result($result, $outcome['messages']) + ['problem' => $outcome['problem']]
+        );
     }
 
     /**
      * A result with every field.
      *
      * @param string $status
-     * @param array $description summary and lines of the result, empty when there is none
+     * @param array $description summary, lines and problem of the result, empty when there is none
      * @return array
      */
     private static function result(string $status, array $description = []): array {
@@ -99,6 +101,7 @@ class rerun_tests extends external_api {
             'status' => $status,
             'summary' => $description['summary'] ?? '',
             'lines' => $description['lines'] ?? [],
+            'problem' => $description['problem'] ?? '',
         ];
     }
 
@@ -109,13 +112,19 @@ class rerun_tests extends external_api {
      */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
-            'status' => new external_value(PARAM_ALPHA, 'done, notests, nosubmission, or the status of a run that failed'),
+            'status' => new external_value(PARAM_ALPHA, 'done, notests, nosubmission, toomany, or the status of a run that failed'),
             'summary' => new external_value(PARAM_TEXT, 'Tests passed of all, or empty'),
             'lines' => new external_multiple_structure(
-                new external_value(PARAM_TEXT, 'The result of one test'),
+                new external_value(PARAM_RAW, 'The result of one test, plain text'),
                 'The result of every test',
                 VALUE_DEFAULT,
                 []
+            ),
+            'problem' => new external_value(
+                PARAM_RAW,
+                'Why the test file could not start, plain text, or empty',
+                VALUE_DEFAULT,
+                ''
             ),
         ]);
     }

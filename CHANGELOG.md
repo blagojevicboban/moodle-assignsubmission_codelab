@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.0 (2026-12-27)
+
+- Test file: the teacher writes unit tests that call the functions and classes of the project, next to or in place of the
+  tests with an input and an expected output. For Python, JavaScript, Java, C#, C and C++, up to 20 tests; every test
+  counts the same in the grade from tests. The helpers have the names of the unit tests of the CodeLab question type
+  (`assert_eq`, `assertEq`, `AssertEq`, `ASSERT_EQ`); no test library is needed on the server.
+- The tests run in one go. A crash, an exit or an endless loop costs only its own test: the tests go on from the next one,
+  in at most three runs.
+- The teacher sees the name of every test and, after "Run tests again", what each one expected and got, or why the test
+  file could not start. The student sees only how many passed; the test file is never sent to the browser.
+- With a test file a project has at most five files.
+- Fixed: a kept result of the tests was still used after the teacher changed the tests.
+- Fixed: a program that prints too much fails its test; before, the check said that the server was busy.
+- Database upgrade (field `testdetail`), strings in English, Serbian Latin and Serbian Cyrillic, PHPUnit tests.
+
 ## 0.6.0 (2026-12-26)
 
 - Upload ZIP: a student who works in an IDE (VS Code, IntelliJ, Visual Studio) loads a project from a ZIP archive into

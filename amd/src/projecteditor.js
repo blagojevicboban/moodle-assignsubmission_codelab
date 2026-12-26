@@ -104,8 +104,8 @@ const languageOf = (name, index, lang) => {
  */
 export const testsMessage = (answer, strings) => {
     if (answer.status === 'done') {
-        return answer.show ?
-            strings.testsshown.replace('{$a->passed}', answer.passed).replace('{$a->total}', answer.total) : strings.testsdone;
+        const shown = strings.testsshown.replace('{$a->passed}', answer.passed).replace('{$a->total}', answer.total);
+        return answer.show ? `${shown} ${answer.message}`.trim() : strings.testsdone;
     }
     if (answer.status === 'notests') {
         return strings.testsnone;

@@ -78,5 +78,33 @@ function xmldb_assignsubmission_codelab_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026121502, 'assignsubmission', 'codelab');
     }
+    if ($oldversion < 2026122601) {
+        // Up to 30 tests: 10 with an input and an output, 20 of a test file.
+        $table = new xmldb_table('assignsubmission_codelab');
+        $field = new xmldb_field('testdetail', XMLDB_TYPE_CHAR, '40', null, null, null, null, 'testtotal');
+        $dbman->change_field_precision($table, $field);
+
+        // A result of the tests now belongs to the files and to the tests: the old ones are kept with the tests of now.
+        $configs = [];
+        $fields = 'id, assignment, testhash';
+        $records = $DB->get_recordset_select('assignsubmission_codelab', 'testhash IS NOT NULL', null, '', $fields);
+        foreach ($records as $record) {
+            $config = $configs[$record->assignment] ??= $DB->get_records_menu('assign_plugin_config', [
+                'assignment' => $record->assignment,
+                'subtype' => 'assignsubmission',
+                'plugin' => 'codelab',
+            ], '', 'name, value');
+            $hash = sha1(json_encode([
+                $record->testhash,
+                (string) ($config['lang'] ?? ''),
+                (string) ($config['tests'] ?? ''),
+                (string) ($config['setup'] ?? ''),
+                '',
+            ]));
+            $DB->set_field('assignsubmission_codelab', 'testhash', $hash, ['id' => $record->id]);
+        }
+        $records->close();
+        upgrade_plugin_savepoint(true, 2026122601, 'assignsubmission', 'codelab');
+    }
     return true;
 }

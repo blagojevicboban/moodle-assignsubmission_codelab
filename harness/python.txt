@@ -1,0 +1,76 @@
+import sys as _cl_sys
+import traceback as _cl_tb
+
+
+class _ClFail(AssertionError):
+    pass
+
+
+def assert_true(c, msg=""):
+    if not c:
+        raise _ClFail(f"expected true, got {c!r}" + (f": {msg}" if msg else ""))
+
+
+def assert_false(c, msg=""):
+    if c:
+        raise _ClFail(f"expected false, got {c!r}" + (f": {msg}" if msg else ""))
+
+
+def assert_eq(a, b, msg=""):
+    if not a == b:
+        raise _ClFail(f"expected {b!r}, got {a!r}" + (f": {msg}" if msg else ""))
+
+
+def assert_ne(a, b, msg=""):
+    if a == b:
+        raise _ClFail(f"expected a value other than {b!r}" + (f": {msg}" if msg else ""))
+
+
+def assert_near(a, b, eps=1e-6, msg=""):
+    if not abs(a - b) <= eps:
+        raise _ClFail(f"expected {b!r} +- {eps!r}, got {a!r}" + (f": {msg}" if msg else ""))
+
+
+def _cl_main():
+    out = _cl_sys.stdout
+    mark, start = (_cl_sys.stdin.readline().split() + ["", "0"])[:2]
+    code = @@TESTS@@
+    names = @@NAMES@@
+
+    def say(text):
+        out.write(f"\n##{mark}:{text}\n")
+        out.flush()
+
+    def describe(e):
+        try:
+            text = str(e)
+            if isinstance(e, AssertionError) and not text:
+                # A plain assert has no message: show its line in the test file.
+                lines = [f.lineno for f in _cl_tb.extract_tb(e.__traceback__) if f.filename == "tests.py"]
+                text = f"line {lines[-1]}: " + code.split("\n")[lines[-1] - 1].strip() if lines else "assert"
+            elif not isinstance(e, AssertionError):
+                text = type(e).__name__ + ": " + text
+            return " ".join(text.split())[:300]
+        except BaseException:
+            return type(e).__name__
+
+    space = {"__name__": "tests", "assert_true": assert_true, "assert_false": assert_false, "assert_eq": assert_eq,
+             "assert_ne": assert_ne, "assert_near": assert_near}
+    try:
+        exec(compile(code, "tests.py", "exec"), space)
+    except BaseException as e:
+        say("load:" + describe(e))
+        return
+    say("ready")
+    for i in range(int(start), len(names)):
+        try:
+            space[names[i]]()
+            say(f"{i}:p:")
+        except AssertionError as e:
+            say(f"{i}:f:" + describe(e))
+        except BaseException as e:
+            say(f"{i}:e:" + describe(e))
+    say("end")
+
+
+_cl_main()

@@ -17,7 +17,6 @@
 namespace assignsubmission_codelab\external;
 
 use assignsubmission_codelab\local\project;
-use assignsubmission_codelab\local\test_runner;
 use core_external\external_api;
 use core_external\external_function_parameters;
 use core_external\external_single_structure;
@@ -72,24 +71,24 @@ class run_tests extends external_api {
             throw new \moodle_exception('submissionsclosed', 'assign');
         }
         $show = (bool) $plugin->get_config('showresults');
-        $tests = $plugin->get_tests();
-        if (!$tests) {
+        $total = $plugin->count_tests();
+        if (!$total) {
             return self::result('notests', 0, 0, $show);
         }
-        $max = (int) $plugin->get_config('maxfiles');
-        $parsed = project::parse($params['files'], $max > 0 ? $max : project::MAX_FILES);
+        $parsed = project::parse($params['files'], $plugin->max_files());
         if ($parsed['error'] !== '' || !$parsed['files']) {
-            return self::result('invalid', 0, count($tests), $show, $parsed['error']);
+            return self::result('invalid', 0, $total, $show, $parsed['error']);
         }
         $list = $parsed['files'];
-        $lang = (string) ($plugin->get_config('lang') ?: 'python');
-        $outcome = test_runner::run($context->id, $lang, $list, $tests, null, $plugin->get_setup());
+        $outcome = $plugin->run_all_tests($list);
         if ($outcome['status'] !== 'done') {
-            return self::result($outcome['status'], 0, count($tests), $show);
+            return self::result($outcome['status'], 0, $total, $show);
         }
         $submission = $assign->get_user_submission($USER->id, true);
-        $plugin->save_test_result($submission->id, project::hash($list), $outcome['passed'], count($tests), $outcome['detail']);
-        return self::result('done', $outcome['passed'], count($tests), $show);
+        $plugin->save_test_result($submission->id, $plugin->test_hash($list), $outcome['passed'], $total, $outcome['detail']);
+        // Why the test file could not start is only for the teacher: it quotes the test file.
+        $message = $show && $outcome['problem'] !== '' ? 'testfileproblem' : '';
+        return self::result('done', $outcome['passed'], $total, $show, $message);
     }
 
     /**

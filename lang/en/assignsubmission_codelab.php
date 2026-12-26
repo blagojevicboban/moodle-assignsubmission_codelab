@@ -58,6 +58,10 @@ $string['errorname'] = 'A file name is not allowed or is used twice. Use letters
 $string['errornametaken'] = 'A file with this name already exists.';
 $string['errornosubmission'] = 'The student has no submission.';
 $string['errorsqlargs'] = 'Tests of an SQL assignment have no arguments: remove the lines args:.';
+$string['errortestfilelarge'] = 'The test file is too large: at most 48 KB.';
+$string['errortestfilemany'] = 'The test file has more than 20 tests.';
+$string['errortestfilenone'] = 'No test was found in the test file. See the help for how a test is written in this language; in Java and C# write only the methods, without a class around them.';
+$string['errortestfilesame'] = 'Two tests of the test file have the same name.';
 $string['errortests'] = 'The tests are not written correctly: each test needs an input, a line ===, and the expected output, with a line --- between tests; the input and the output are at most 4 KB.';
 $string['errortoolarge'] = 'A file is larger than 64 KB.';
 $string['errortoomany'] = 'The project has more files than this assignment allows.';
@@ -97,6 +101,7 @@ $string['privacy:path'] = 'Project';
 $string['renamefile'] = 'Rename';
 $string['rerunnone'] = 'There is nothing to run: the assignment has no tests or the student has no saved files.';
 $string['reruntests'] = 'Run tests again';
+$string['reruntoomany'] = 'The project has six files. With a test file a project may have at most five, so the tests cannot run on it.';
 $string['run'] = 'Run';
 $string['setmain'] = 'Make main';
 $string['setup'] = 'Database setup (SQL)';
@@ -106,8 +111,26 @@ $string['showresults_help'] = 'If checked, a student who checks the tests sees h
 $string['starter'] = 'Starting files';
 $string['starter_help'] = 'The files every new project starts with, for example a program with the parts the student must finish. A student who changes nothing has not submitted anything. Leave it empty for an empty main program.';
 $string['summary'] = '{$a->files} file(s), {$a->size}, {$a->lang}';
+$string['testendmemory'] = 'the memory ran out';
+$string['testendoutput'] = 'the program printed too much';
+$string['testendstop'] = 'the program stopped before the test ended';
+$string['testendtime'] = 'the time ran out';
 $string['testerrorn'] = 'Test {$a}: the program did not finish (error, time or memory)';
 $string['testfailedn'] = 'Test {$a}: wrong output';
+$string['testfile'] = 'Test file';
+$string['testfile_help'] = 'Unit tests that call the functions and classes of the project. The server runs them with the files of the student; every test counts the same as a test above. Up to 20 tests, for Python, JavaScript, Java, C#, C and C++.
+
+* Python: functions whose name begins with test_, for example <code>def test_add(): assert_eq(add(2, 3), 5)</code>, after <code>from main import add</code>. A plain assert works too.
+* JavaScript: <code>test("adds", () => { assertEq(add(2, 3), 5); });</code>, after <code>const {add} = require("./main.js");</code>. The student must export the functions with module.exports.
+* Java: only methods and imports, without a class, for example <code>void testAdd() { assertEq(Calc.add(2, 3), 5); }</code>
+* C#: only methods and using lines, without a class, for example <code>void TestAdd() { AssertEq(Calc.Add(2, 3), 5); }</code>
+* C and C++: <code>TEST(adds) { ASSERT_EQ(add(2, 3), 5); }</code>, after an #include of a header of the student or a declaration.
+
+Other checks: assert_true, assert_false, assert_ne and assert_near (assertTrue, AssertTrue, ASSERT_TRUE in the other languages). First comes the value of the program, then the expected one.
+
+With a test file a project has at most five files. Tell the students the exact names of files, classes and functions. The test file is never sent to the browser of a student, but the code of the student runs together with the tests, so the grade from tests is no proof against deliberate cheating: look at the code too.';
+$string['testfileproblem'] = 'The tests of the teacher could not start with your project. Check that it has no errors and that the names of files, classes, functions and parameters are those of the assignment.';
+$string['testnotrun'] = 'not run, because tests before it stopped the program';
 $string['testpassedn'] = 'Test {$a}: passed';
 $string['tests'] = 'Tests';
 $string['tests_help'] = 'Tests the server runs on the project of a student. Write the input of the program, a line with three equal signs ===, and the expected output. Put a line with three hyphens --- between tests, up to 10 tests. A test may begin with a line args: and the command line arguments separated by spaces (double quotes keep spaces inside one argument), for example args: 3 "hello world"; at most 16 arguments. The input and the expected output stay on the server. Spaces at the ends of lines and empty lines at the end do not count.';
@@ -116,6 +139,7 @@ $string['testsdone'] = 'The tests ran on your files. Save and submit the project
 $string['testsnone'] = 'This assignment has no tests.';
 $string['testsof'] = 'Tests: {$a->passed} of {$a->total} passed';
 $string['testsshown'] = 'Passed {$a->passed} of {$a->total} tests.';
+$string['testunitfailedn'] = 'Test {$a}: failed';
 $string['zipconfirm'] = 'The files of the archive replace all the files in the editor. Continue?';
 $string['zipdownload'] = 'Download ZIP';
 $string['zipfolders'] = 'Files are not placed in folders, so the folders of the archive were left out: check the imports and the names of packages.';

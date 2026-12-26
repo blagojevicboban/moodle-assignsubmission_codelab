@@ -1,0 +1,76 @@
+@@IMPORTS@@ public class CodelabTest extends CodelabAssert { @@TESTS@@
+    public static void main(String[] args) throws Exception {
+        String[] first = (new java.io.BufferedReader(new java.io.InputStreamReader(System.in)).readLine() + " 0").split(" ");
+        java.io.PrintStream out = System.out;
+        String mark = "\n##" + first[0] + ":";
+        String[] names = {@@NAMES@@};
+        out.println(mark + "ready");
+        for (int i = Integer.parseInt(first[1]); i < names.length; i++) {
+            String result = "p:";
+            try {
+                java.lang.reflect.Method test = CodelabTest.class.getDeclaredMethod(names[i]);
+                test.setAccessible(true);
+                test.invoke(new CodelabTest());
+            } catch (java.lang.reflect.InvocationTargetException e) {
+                Throwable cause = e.getCause();
+                String text = "";
+                try {
+                    text = cause instanceof CodelabFail ? cause.getMessage() : cause.toString();
+                } catch (Throwable x) {
+                    text = cause.getClass().getName();
+                }
+                text = text.replaceAll("\\s+", " ");
+                result = (cause instanceof AssertionError ? "f:" : "e:") + text.substring(0, Math.min(300, text.length()));
+            }
+            out.println(mark + i + ":" + result);
+            out.flush();
+        }
+        out.println(mark + "end");
+        out.flush();
+        System.exit(0);
+    }
+}
+
+class CodelabFail extends AssertionError {
+    CodelabFail(String text, String msg) {
+        super(text + (msg.isEmpty() ? "" : ": " + msg));
+    }
+}
+
+class CodelabAssert {
+    private static String show(Object v) {
+        if (v instanceof String) {
+            return "\"" + v + "\"";
+        }
+        String s = java.util.Arrays.deepToString(new Object[] {v});
+        return s.substring(1, s.length() - 1);
+    }
+    private static boolean same(Object a, Object b) {
+        if (a instanceof Number && b instanceof Number) {
+            if (a instanceof Double || a instanceof Float || b instanceof Double || b instanceof Float) {
+                double x = ((Number) a).doubleValue();
+                double y = ((Number) b).doubleValue();
+                return x == y || (Double.isNaN(x) && Double.isNaN(y));
+            }
+            return new java.math.BigDecimal(a.toString()).compareTo(new java.math.BigDecimal(b.toString())) == 0;
+        }
+        return java.util.Objects.deepEquals(a, b);
+    }
+    static void assertTrue(boolean c) { assertTrue(c, ""); }
+    static void assertTrue(boolean c, String msg) { if (!c) { throw new CodelabFail("expected true, got false", msg); } }
+    static void assertFalse(boolean c) { assertFalse(c, ""); }
+    static void assertFalse(boolean c, String msg) { if (c) { throw new CodelabFail("expected false, got true", msg); } }
+    static void assertEq(Object a, Object b) { assertEq(a, b, ""); }
+    static void assertEq(Object a, Object b, String msg) {
+        if (!same(a, b)) { throw new CodelabFail("expected " + show(b) + ", got " + show(a), msg); }
+    }
+    static void assertNe(Object a, Object b) { assertNe(a, b, ""); }
+    static void assertNe(Object a, Object b, String msg) {
+        if (same(a, b)) { throw new CodelabFail("expected a value other than " + show(b), msg); }
+    }
+    static void assertNear(double a, double b) { assertNear(a, b, 1e-6, ""); }
+    static void assertNear(double a, double b, double eps) { assertNear(a, b, eps, ""); }
+    static void assertNear(double a, double b, double eps, String msg) {
+        if (!(Math.abs(a - b) <= eps)) { throw new CodelabFail("expected " + b + " +- " + eps + ", got " + a, msg); }
+    }
+}

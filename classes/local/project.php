@@ -193,6 +193,20 @@ class project {
     }
 
     /**
+     * A fingerprint of the files and of everything that decides the result of the tests.
+     *
+     * @param string $hash fingerprint of the files (see hash)
+     * @param string $lang
+     * @param string $tests
+     * @param string $setup
+     * @param string $testfile
+     * @return string
+     */
+    public static function test_hash(string $hash, string $lang, string $tests, string $setup, string $testfile): string {
+        return sha1(json_encode([$hash, $lang, $tests, $setup, $testfile]));
+    }
+
+    /**
      * Whether a project has no code: no file, or only blank files.
      *
      * @param array $files list of ['name', 'text']

@@ -1,0 +1,51 @@
+#include <iostream>
+#include <sstream>
+#include <string>
+#include <cmath>
+#include <exception>
+static bool _cl_fail = false;
+static std::string _cl_text;
+#define _CL_FAIL(what) do { std::ostringstream _s; _s << what; _cl_text = _s.str(); _cl_fail = true; return; } while (0)
+#define ASSERT_TRUE(c) do { if (!(c)) { _CL_FAIL("expected true: " << #c); } } while (0)
+#define ASSERT_FALSE(c) do { if (c) { _CL_FAIL("expected false: " << #c); } } while (0)
+#define ASSERT_EQ(a, b) do { auto _a = (a); auto _b = (b); if (!(_a == _b)) { \
+    _CL_FAIL(#a << ": expected " << _b << ", got " << _a); } } while (0)
+#define ASSERT_NE(a, b) do { auto _a = (a); auto _b = (b); if (_a == _b) { \
+    _CL_FAIL(#a << ": expected a value other than " << _b); } } while (0)
+#define ASSERT_NEAR(a, b, eps) do { double _a = (double)(a), _b = (double)(b), _e = (double)(eps); \
+    if (!(std::fabs(_a - _b) <= _e)) { _CL_FAIL(#a << ": expected " << _b << " +- " << _e << ", got " << _a); } } while (0)
+#define ASSERT_STREQ(a, b) do { std::string _a(a), _b(b); if (_a != _b) { \
+    _CL_FAIL(#a << ": expected \"" << _b << "\", got \"" << _a << "\""); } } while (0)
+#define TEST(name) static void _cl_test_##name()
+#line 1 "tests.cpp"
+@@TESTS@@
+#line 1 "harness.cpp"
+int main()
+{
+    void (*tests[])() = {@@NAMES@@};
+    int count = (int)(sizeof tests / sizeof tests[0]);
+    std::string first, mark;
+    int start = 0;
+    std::getline(std::cin, first);
+    std::istringstream(first) >> mark >> start;
+    // The program of the student may redirect std::cout: the results go to the buffer it has now.
+    std::ostream out(std::cout.rdbuf());
+    out << "\n##" << mark << ":ready" << std::endl;
+    for (int i = start; i < count; i++) {
+        _cl_fail = false;
+        _cl_text.clear();
+        const char *letter = "e";
+        try {
+            tests[i]();
+            letter = _cl_fail ? "f" : "p";
+        } catch (const std::exception &e) {
+            _cl_text = std::string("exception: ") + e.what();
+        } catch (...) {
+            _cl_text = "exception";
+        }
+        for (char &c : _cl_text) { if ((unsigned char)c < 32) { c = ' '; } }
+        out << "\n##" << mark << ":" << i << ":" << letter << ":" << _cl_text.substr(0, 300) << std::endl;
+    }
+    out << "\n##" << mark << ":end" << std::endl;
+    return 0;
+}

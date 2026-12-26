@@ -7,7 +7,7 @@
 A submission type for the Moodle **Assignment** activity: the student submits a **project of up to six files** in one
 programming language, written in the CodeLab code editor (Monaco), and the teacher reads, runs and grades it.
 
-> Status: **alpha (0.6.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
+> Status: **alpha (0.7.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
 > the tests, the results of every test for the teacher and the comments of the teacher on lines are done.
 
 Requires Moodle 4.5 to 5.3 and the plugin `tiny_codelab` (the editor and the run service). Programs run on the CodeLab
@@ -20,6 +20,27 @@ runner or Jobe, never on the Moodle server.
 - Each file is text, up to 64 KB.
 - Files are stored as Moodle files, so **Download all submissions**, backup and restore and the privacy export work as
   for any assignment.
+
+## Test file
+
+Besides tests with an input and an expected output, the teacher can write a **test file**: up to 20 unit tests that call
+the functions and classes of the project. It works for Python, JavaScript, Java, C#, C and C++ and needs no test library.
+
+```python
+from shapes import Square
+
+def test_square_area():
+    assert_eq(Square(3).area(), 9)
+```
+
+- Python: functions `test_...`; JavaScript: `test('name', () => { ... })`; Java and C#: only the methods `void testName()`
+  or `void TestName()`, without a class; C and C++: `TEST(name) { ... }`.
+- Checks: `assert_eq`, `assert_ne`, `assert_true`, `assert_false`, `assert_near` (`assertEq`, `AssertEq`, `ASSERT_EQ` in the
+  other languages). First the value of the program, then the expected one.
+- With a test file a project has at most five files, since the test file is one of the six files of a run.
+- The student sees how many tests passed, never their names or text. The teacher sees both.
+- The code of the student runs in the same process as the tests, as with any unit tests. A student who tries can fake a
+  result, so read the code before you trust the grade.
 
 ## ZIP archives
 

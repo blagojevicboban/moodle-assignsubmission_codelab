@@ -58,6 +58,10 @@ $string['errorname'] = 'Ime fajla nije dozvoljeno ili se koristi dvaput. Koristi
 $string['errornametaken'] = 'Fajl sa ovim imenom već postoji.';
 $string['errornosubmission'] = 'Učenik nema predaju.';
 $string['errorsqlargs'] = 'Testovi SQL zadatka nemaju argumente: uklonite redove args:.';
+$string['errortestfilelarge'] = 'Test fajl je prevelik: najviše 48 KB.';
+$string['errortestfilemany'] = 'Test fajl ima više od 20 testova.';
+$string['errortestfilenone'] = 'U test fajlu nije nađen nijedan test. U pomoći piše kako se test piše u ovom jeziku; za Java i C# pišu se samo metode, bez klase oko njih.';
+$string['errortestfilesame'] = 'Dva testa u test fajlu imaju isto ime.';
 $string['errortests'] = 'Testovi nisu ispravno napisani: svaki test traži ulaz, red ===, pa očekivani izlaz, a između testova je red ---; ulaz i izlaz imaju najviše 4 KB.';
 $string['errortoolarge'] = 'Neki fajl je veći od 64 KB.';
 $string['errortoomany'] = 'Projekat ima više fajlova nego što ovaj zadatak dozvoljava.';
@@ -97,6 +101,7 @@ $string['privacy:path'] = 'Projekat';
 $string['renamefile'] = 'Preimenuj';
 $string['rerunnone'] = 'Nema šta da se pokrene: zadatak nema testove ili učenik nema sačuvane fajlove.';
 $string['reruntests'] = 'Ponovo pokreni testove';
+$string['reruntoomany'] = 'Projekat ima šest fajlova. Uz test fajl projekat može da ima najviše pet, pa testovi ne mogu da se pokrenu.';
 $string['run'] = 'Pokreni';
 $string['setmain'] = 'Postavi za glavni';
 $string['setup'] = 'Priprema baze (SQL)';
@@ -106,8 +111,26 @@ $string['showresults_help'] = 'Ako je uključeno, učenik koji proveri testove v
 $string['starter'] = 'Početni fajlovi';
 $string['starter_help'] = 'Fajlovi sa kojima počinje svaki novi projekat, na primer program sa delovima koje učenik treba da dovrši. Učenik koji ništa ne promeni nije ništa predao. Ostavite prazno za prazan glavni program.';
 $string['summary'] = 'Fajlova: {$a->files}, {$a->size}, {$a->lang}';
+$string['testendmemory'] = 'ponestalo je memorije';
+$string['testendoutput'] = 'program je ispisao previše';
+$string['testendstop'] = 'program se zaustavio pre kraja testa';
+$string['testendtime'] = 'isteklo je vreme';
 $string['testerrorn'] = 'Test {$a}: program se nije završio (greška, vreme ili memorija)';
 $string['testfailedn'] = 'Test {$a}: pogrešan izlaz';
+$string['testfile'] = 'Test fajl';
+$string['testfile_help'] = 'Jedinični testovi koji pozivaju funkcije i klase projekta. Server ih pokreće zajedno sa fajlovima učenika, a svaki test vredi isto kao test iznad. Najviše 20 testova, za Python, JavaScript, Java, C#, C i C++.
+
+* Python: funkcije čije ime počinje sa test_, na primer <code>def test_add(): assert_eq(add(2, 3), 5)</code>, posle <code>from main import add</code>. Radi i običan assert.
+* JavaScript: <code>test("adds", () => { assertEq(add(2, 3), 5); });</code>, posle <code>const {add} = require("./main.js");</code>. Učenik mora da izveze funkcije pomoću module.exports.
+* Java: samo metode i import linije, bez klase, na primer <code>void testAdd() { assertEq(Calc.add(2, 3), 5); }</code>
+* C#: samo metode i using linije, bez klase, na primer <code>void TestAdd() { AssertEq(Calc.Add(2, 3), 5); }</code>
+* C i C++: <code>TEST(adds) { ASSERT_EQ(add(2, 3), 5); }</code>, posle #include zaglavlja učenika ili deklaracije.
+
+Ostale provere: assert_true, assert_false, assert_ne i assert_near (assertTrue, AssertTrue, ASSERT_TRUE u ostalim jezicima). Prvo ide vrednost iz programa, pa očekivana.
+
+Uz test fajl projekat ima najviše pet fajlova. Učenicima napišite tačna imena fajlova, klasa i funkcija. Test fajl se nikad ne šalje u pregledač učenika, ali kod učenika radi zajedno sa testovima, pa ocena iz testova nije dokaz protiv namernog varanja: pogledajte i kod.';
+$string['testfileproblem'] = 'Testovi nastavnika nisu mogli da se pokrenu sa vašim projektom. Proverite da li projekat radi bez grešaka i da li su imena fajlova, klasa, funkcija i parametara ista kao u zadatku.';
+$string['testnotrun'] = 'nije pokrenut, jer su testovi pre njega zaustavili program';
 $string['testpassedn'] = 'Test {$a}: prošao';
 $string['tests'] = 'Testovi';
 $string['tests_help'] = 'Testovi koje server pokreće nad projektom učenika. Napišite ulaz programa, red sa tri znaka jednakosti ===, pa očekivani izlaz. Između testova stavite red sa tri crtice ---, najviše 10 testova. Test može da počne redom args: i argumentima komandne linije razdvojenim razmacima (navodnici čuvaju razmake unutar jednog argumenta), na primer args: 3 "hello world"; najviše 16 argumenata. Ulaz i očekivani izlaz ostaju na serveru. Razmaci na kraju redova i prazni redovi na kraju se ne računaju.';
@@ -116,6 +139,7 @@ $string['testsdone'] = 'Testovi su pokrenuti nad vašim fajlovima. Sačuvajte i 
 $string['testsnone'] = 'Ovaj zadatak nema testove.';
 $string['testsof'] = 'Testovi: prošlo {$a->passed} od {$a->total}';
 $string['testsshown'] = 'Prošlo je {$a->passed} od {$a->total} testova.';
+$string['testunitfailedn'] = 'Test {$a}: nije prošao';
 $string['zipconfirm'] = 'Fajlovi iz arhive zamenjuju sve fajlove u editoru. Nastaviti?';
 $string['zipdownload'] = 'Preuzmi ZIP';
 $string['zipfolders'] = 'Fajlovi se ne stavljaju u foldere, pa su folderi iz arhive izostavljeni: proverite uvoze i imena paketa.';

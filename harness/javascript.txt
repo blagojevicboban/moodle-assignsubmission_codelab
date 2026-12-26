@@ -1,0 +1,67 @@
+const _clOut = process.stdout.write.bind(process.stdout);
+const _clExit = process.exit.bind(process);
+const [_clMark = '', _clStart = '0'] = (() => {
+    try {
+        return require('fs').readFileSync(0, 'utf8').split('\n')[0].trim().split(' ');
+    } catch (e) {
+        return [];
+    }
+})();
+const _clSay = (text) => _clOut('\n##' + _clMark + ':' + text + '\n');
+class _ClFail extends Error {}
+const _clTag = (v) => Object.prototype.toString.call(v);
+const _clSame = (a, b) => {
+    if (a === b || (a !== a && b !== b)) { return true; }
+    if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || _clTag(a) !== _clTag(b)) { return false; }
+    if (_clTag(a) === '[object Date]') { return _clSame(a.getTime(), b.getTime()); }
+    if (_clTag(a) === '[object RegExp]') { return String(a) === String(b); }
+    if (_clTag(a) === '[object Map]') { return a.size === b.size && [...a].every(([k, v]) => b.has(k) && _clSame(v, b.get(k))); }
+    if (_clTag(a) === '[object Set]') { return a.size === b.size && [...a].every((v) => [...b].some((w) => _clSame(v, w))); }
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && a.length === b.length
+        && keys.every((k) => Object.prototype.hasOwnProperty.call(b, k) && _clSame(a[k], b[k]));
+};
+const _clShow = (v) => typeof v === 'object' && v !== null && typeof v.then === 'function' ? 'a promise (use await)'
+    : typeof v === 'string' ? JSON.stringify(v) : require('util').inspect(v, {depth: 4, breakLength: Infinity});
+const _clCheck = (ok, text, msg) => { if (!ok) { throw new _ClFail(text() + (msg ? ': ' + msg : '')); } };
+const _clHelpers = {
+    assertTrue: (c, msg = '') => _clCheck(c, () => 'expected true, got ' + _clShow(c), msg),
+    assertFalse: (c, msg = '') => _clCheck(!c, () => 'expected false, got ' + _clShow(c), msg),
+    assertEq: (a, b, msg = '') => _clCheck(_clSame(a, b), () => 'expected ' + _clShow(b) + ', got ' + _clShow(a), msg),
+    assertNe: (a, b, msg = '') => _clCheck(!_clSame(a, b), () => 'expected a value other than ' + _clShow(b), msg),
+    assertNear: (a, b, eps = 1e-6, msg = '') => _clCheck(Math.abs(a - b) <= eps,
+        () => 'expected ' + b + ' +- ' + eps + ', got ' + _clShow(a), msg),
+};
+const _clDescribe = (e) => {
+    try {
+        const text = e instanceof _ClFail || (e && e.code === 'ERR_ASSERTION') ? e.message : String(e);
+        return text.split(/\s+/).join(' ').slice(0, 300);
+    } catch (x) {
+        return 'error';
+    }
+};
+(async() => {
+    const code = @@TESTS@@;
+    const names = @@NAMES@@;
+    const tests = new Map();
+    _clHelpers.test = (name, run) => { tests.set(name, run); };
+    try {
+        const keys = Object.keys(_clHelpers);
+        require('vm').runInThisContext('(function (require, ' + keys.join(', ') + ') {' + code + '\n})', {filename: 'tests.js'})(
+            require, ...keys.map((k) => _clHelpers[k]));
+    } catch (e) {
+        _clSay('load:' + _clDescribe(e));
+        _clExit(0);
+    }
+    _clSay('ready');
+    for (let i = Number(_clStart); i < names.length; i++) {
+        try {
+            await tests.get(names[i])();
+            _clSay(i + ':p:');
+        } catch (e) {
+            _clSay(i + (e instanceof _ClFail || (e && e.code === 'ERR_ASSERTION') ? ':f:' : ':e:') + _clDescribe(e));
+        }
+    }
+    _clSay('end');
+    _clExit(0);
+})();
