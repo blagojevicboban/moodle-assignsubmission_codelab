@@ -7,7 +7,7 @@
 A submission type for the Moodle **Assignment** activity: the student submits a **project of up to 15 files** in one
 programming language, written in the CodeLab code editor (Monaco), and the teacher reads, runs and grades it.
 
-> Status: **alpha (0.10.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
+> Status: **alpha (0.11.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
 > the tests, the results of every test for the teacher and the comments of the teacher on lines are done.
 
 Requires Moodle 4.5 to 5.3 and the plugin `tiny_codelab` (the editor and the run service). Programs run on the CodeLab
@@ -15,12 +15,16 @@ runner or Jobe, never on the Moodle server.
 
 ## Files of a project
 
-- At most 15 files, in one flat folder; the first file is the main program. The teacher chooses the number (6 unless changed).
+- At most 15 files; the first file is the main program. The teacher chooses the number (6 unless changed).
   More than 6 need the CodeLab runner 0.44.0 or Jobe.
+- **Folders**, when the teacher allows them: the student writes the folder in the name of the file, `models/Shape.java`. Up
+  to three folders deep, folder names without a dot, the whole path up to 100 characters. The main program is never in a
+  folder. This needs the CodeLab runner 0.46.0 (not Jobe) and works in Python, C, C++, C#, Java, JavaScript and TypeScript;
+  without such a server the settings do not offer it.
 - File names: letters, digits and `_`, with at most one extension, up to 40 characters (the rule of the run service).
 - Each file is text, up to 64 KB, and all files together up to 384 KB.
 - Files are stored as Moodle files, so **Download all submissions**, backup and restore and the privacy export work as
-  for any assignment.
+  for any assignment. In *Download all submissions* `models/Shape.java` is named `models-Shape.java`.
 
 ## Step
 
@@ -56,7 +60,10 @@ def test_square_area():
 **Upload ZIP** loads a project made in an IDE into the editor, in place of the files there; the student then saves the
 submission as usual. The archive is read in the browser (Chrome or Edge 103, Firefox 113, Safari 16.4 or newer).
 
-- Folders are not kept: the files of all folders go to one flat folder, so two files may not have the same name.
+- When the assignment allows folders, they are kept. The folder of the main program (for example `App/src/`) becomes the
+  root of the project; a main program that has code of the project beside its folder is moved to the root, and the page
+  says so.
+- Else the files of all folders go together without them, so two files may not have the same name.
 - Hidden files, folders of an IDE or a build (`bin`, `obj`, `out`, `target`, `node_modules`, `__pycache__`), project files
   such as `.csproj`, binary files, files over 64 KB and names that are not allowed are left out.
 - An archive with more files than the assignment allows is refused.

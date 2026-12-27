@@ -97,7 +97,7 @@ final class project_test extends \basic_testcase {
             'item without text' => [json_encode([['name' => 'a.py']]), 'errorinvalid'],
             'number as text' => [json_encode([['name' => 'a.py', 'text' => 5]]), 'errorinvalid'],
             'too many' => [json_encode([$one('a'), $one('b'), $one('c'), $one('d')]), 'errortoomany'],
-            'folder' => [json_encode([$one('src/a.py')]), 'errorname'],
+            'folder' => [json_encode([$one('src/a.py')]), 'errorfolders'],
             'twice' => [json_encode([$one('a.py'), $one('A.PY')]), 'errorname'],
             'too large' => [json_encode([$one('a.py', str_repeat('x', 65537))]), 'errortoolarge'],
             'too large together' => [json_encode(array_map(fn($i) => $one("f$i.py", str_repeat('x', 65536)), range(1, 7))),
@@ -198,5 +198,29 @@ final class project_test extends \basic_testcase {
         $this->assertTrue(project::is_blank([]));
         $this->assertTrue(project::is_blank([['name' => 'a.py', 'text' => " \n"]]));
         $this->assertFalse(project::is_blank([['name' => 'a.py', 'text' => ''], ['name' => 'b.py', 'text' => 'x = 1']]));
+    }
+
+    /**
+     * Folders: only when the assignment allows them, never for the main program, and by the rules of the run service.
+     */
+    public function test_folders(): void {
+        $parse = function (array $names, bool $folders = true): string {
+            $files = array_map(fn($name) => ['name' => $name, 'text' => 'x'], $names);
+            $parsed = project::parse(json_encode($files), project::MAX_FILES, $folders);
+            $this->assertSame($parsed['error'] === '' ? $names : [], array_column($parsed['files'], 'name'));
+            return $parsed['error'];
+        };
+        $this->assertSame('', $parse(['Main.java', 'models/Shape.java', 'models/shapes/Shape.java', 'a/b/c/D.java']));
+        $this->assertSame('errorfolders', $parse(['Main.java', 'models/Shape.java'], false));
+        $this->assertSame('errormainfolder', $parse(['app/Main.java', 'models/Shape.java']));
+        $this->assertSame('errorname', $parse(['Main.java', 'models/Shape.java', 'Models/shape.java']));
+        $this->assertSame('errorpath', $parse(['Main.java', 'models', 'models/Shape.java']));
+        $bad = [
+            '/A.java', '../A.java', 'a//A.java', 'a/', 'a.b/A.java', 'a/../A.java', 'a/b/c/d/A.java', 'prog/A.java',
+            "a/A.java\n", 'a\\A.java/x', str_repeat('a', 41) . '/A.java',
+        ];
+        foreach ($bad as $name) {
+            $this->assertSame('errorpath', $parse(['Main.java', $name]), $name);
+        }
     }
 }

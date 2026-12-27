@@ -14,9 +14,9 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Read a project from a ZIP archive made in an IDE or by "Download ZIP": the text files of the archive, without folders,
- * that fit the rules of a project. The archive is read in the browser and is never sent to the server. No library: the
- * browser unpacks the data (DecompressionStream).
+ * Read a project from a ZIP archive made in an IDE or by "Download ZIP": the text files of the archive that fit the
+ * rules of a project, in their folders when the assignment allows them. The archive is read in the browser and is
+ * never sent to the server. No library: the browser unpacks the data (DecompressionStream).
  *
  * @module     assignsubmission_codelab/zipimport-lazy
  * @copyright  2026 Boban Blagojević
@@ -186,6 +186,41 @@ const isJunk = (path) => {
 const hadFolders = (paths) => new Set(paths.map((p) => p.slice(0, p.lastIndexOf('/') + 1))).size > 1;
 
 /**
+ * The folder all paths are in, with a slash at the end, or an empty text.
+ *
+ * @param {string[]} paths
+ * @returns {string}
+ */
+const commonFolder = (paths) => {
+    const has = (folder) => paths.every((p) => p.startsWith(folder));
+    let folder = paths[0].slice(0, paths[0].lastIndexOf('/') + 1);
+    while (!has(folder)) {
+        folder = folder.slice(0, folder.lastIndexOf('/', folder.length - 2) + 1);
+    }
+    return folder;
+};
+
+/**
+ * The names of the files of an archive in a project with folders. The main program is in no folder, so its folder is the
+ * root when the whole code is in it (MyProject/src/); else the main program leaves its folder.
+ *
+ * @param {Array<{path: string}>} found the files, the main program first
+ * @returns {{names: string[], moved: string}} moved: the path the main program had, when it left its folder
+ */
+const placeInFolders = (found) => {
+    const paths = found.map((f) => f.path);
+    const common = commonFolder(paths);
+    const folder = paths[0].slice(0, paths[0].lastIndexOf('/') + 1);
+    const extension = paths[0].slice(paths[0].lastIndexOf('.')).toLowerCase();
+    const whole = paths.every((p) => p.startsWith(folder) || !p.toLowerCase().endsWith(extension));
+    const root = whole ? folder : common;
+    const names = paths.map((p) => p.slice((p.startsWith(root) ? root : common).length));
+    const moved = names[0].includes('/') ? names[0] : '';
+    names[0] = names[0].slice(names[0].lastIndexOf('/') + 1);
+    return {names, moved};
+};
+
+/**
  * The place of the main program: the main file of the project now, the usual name of the language, a file with a main
  * function, else the first file of the language.
  *
@@ -217,11 +252,13 @@ export const findMain = (files, lang, names) => {
  * @param {string} options.lang
  * @param {number} options.maxfiles
  * @param {string[]} options.mainnames names of a main program, the best one first, the usual one of the language last
- * @param {function(string): boolean} options.validname the rule of a file name
- * @returns {Promise<{files: Array<{name: string, text: string}>, skipped: string[], folders: boolean}>}
+ * @param {boolean} [options.folders] files may be in folders
+ * @param {function(string): boolean} options.validname the rule of a file name, with its folders
+ * @returns {Promise<{files: Array<{name: string, text: string}>, skipped: string[], folders: boolean, moved: string}>} folders:
+ *     the folders were left out; moved: see placeInFolders
  * @throws {ZipError}
  */
-export const readProject = async(buffer, {lang, maxfiles, mainnames, validname}) => {
+export const readProject = async(buffer, {lang, maxfiles, mainnames, validname, folders = false}) => {
     if (buffer.byteLength > MAX_ARCHIVE) {
         throw new ZipError('errorziplarge');
     }
@@ -229,10 +266,8 @@ export const readProject = async(buffer, {lang, maxfiles, mainnames, validname})
     if (bytes.length < 22) {
         throw new ZipError('errorzipread');
     }
-    const files = [];
-    const paths = [];
+    const found = [];
     const skipped = [];
-    const seen = new Set();
     for (const entry of listEntries(bytes)) {
         if (isJunk(entry.path)) {
             continue;
@@ -244,22 +279,31 @@ export const readProject = async(buffer, {lang, maxfiles, mainnames, validname})
             skipped.push(entry.path);
             continue;
         }
-        if (seen.has(name.toLowerCase())) {
-            throw new ZipError('errorzipsamename', name);
-        }
-        seen.add(name.toLowerCase());
-        files.push({name, text});
-        paths.push(entry.path);
+        found.push({name, text, path: entry.path});
     }
-    if (!files.length) {
+    if (!found.length) {
         throw new ZipError('errorzipnofiles');
     }
+    found.unshift(...found.splice(findMain(found, lang, mainnames), 1));
+    const {names, moved} = folders ? placeInFolders(found) : {names: found.map((f) => f.name), moved: ''};
+    const files = [];
+    const seen = new Set();
+    found.forEach(({text, path}, i) => {
+        if (!validname(names[i])) {
+            skipped.push(path);
+            return;
+        }
+        if (seen.has(names[i].toLowerCase())) {
+            throw new ZipError(folders ? 'errorzipsamepath' : 'errorzipsamename', names[i]);
+        }
+        seen.add(names[i].toLowerCase());
+        files.push({name: names[i], text});
+    });
     if (files.length > maxfiles) {
         throw new ZipError('errorziptoomany', {count: files.length, max: maxfiles});
     }
     if (files.reduce((sum, file) => sum + new TextEncoder().encode(file.text).length, 0) > MAX_TOTAL) {
         throw new ZipError('errortotal');
     }
-    files.unshift(...files.splice(findMain(files, lang, mainnames), 1));
-    return {files, skipped, folders: hadFolders(paths)};
+    return {files, skipped, folders: !folders && hadFolders(found.map((f) => f.path)), moved};
 };

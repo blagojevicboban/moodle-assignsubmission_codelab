@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.0 (2026-12-27)
+
+- Folders: with the new setting *Allow folders* the files of a project can be in folders up to three deep, as packages in
+  Java or modules in Python (`models/Shape.java`). The main program is never in a folder. Run, the tests, Step with
+  breakpoints, the comments on lines and the report of similar projects work with them.
+- An uploaded ZIP archive keeps its folders when the assignment allows them, and a downloaded one has them.
+- *Download all submissions* names a file in a folder `models-Shape.java`, because the archive of Moodle has no folders
+  inside a project.
+- Folders need the CodeLab runner 0.46.0. Without it the settings do not offer them, and nothing changes in the
+  assignments there are now.
+- Needs tiny_codelab 1.61.0.
+
 ## 0.10.0 (2026-12-27)
 
 - A project can have up to 15 files instead of 6, 14 with a test file of the teacher. The teacher chooses the number in the

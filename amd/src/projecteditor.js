@@ -36,6 +36,8 @@ import {createStepper, stepMode, trackFiles} from 'assignsubmission_codelab/step
 const MAX_FILES = 15;
 const NAME_RULE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)?$/;
 const MAX_NAME = 40;
+const PATH_RULE = /^(?!prog\/)(?:[A-Za-z0-9_]{1,40}\/){1,3}[^/]+$/;
+const MAX_PATH = 100;
 
 const COMPONENT = 'assignsubmission_codelab';
 
@@ -70,17 +72,50 @@ export const readFiles = (json, lang) => {
 };
 
 /**
- * Why a name is not allowed, as the identifier of a string, or '' when it is allowed.
+ * The folder of a file with a slash at the end, or an empty text.
  *
- * @param {string} name the new name
- * @param {Array<{name: string}>} files the files, with the one being renamed left out
+ * @param {string} path
  * @returns {string}
  */
-export const nameProblem = (name, files) => {
-    if (name.length > MAX_NAME || !NAME_RULE.test(name)) {
-        return 'errorname';
+const folderOf = (path) => path.slice(0, path.lastIndexOf('/') + 1);
+
+/**
+ * Why a name is not allowed, as the identifier of a string, or '' when it is allowed.
+ *
+ * @param {string} name the new name, with folders: models/Shape.java
+ * @param {Array<{name: string}>} files the files, with the one being renamed left out
+ * @param {Object} [options]
+ * @param {boolean} [options.folders] the assignment allows folders
+ * @param {boolean} [options.main] the file is the main program, which is in no folder
+ * @returns {string}
+ */
+export const nameProblem = (name, files, {folders = false, main = false} = {}) => {
+    const folder = folderOf(name);
+    if (folder && !folders) {
+        return 'errorfolders';
     }
-    return files.some((f) => f.name.toLowerCase() === name.toLowerCase()) ? 'errornametaken' : '';
+    const base = name.slice(folder.length);
+    if (base.length > MAX_NAME || !NAME_RULE.test(base) || name.length > MAX_PATH || (folder && !PATH_RULE.test(name))) {
+        return folders ? 'errorpath' : 'errorname';
+    }
+    if (folder && main) {
+        return 'errormainfolder';
+    }
+    // The same name, or one that is a file here and a folder there.
+    const lower = name.toLowerCase();
+    const taken = (other) => other === lower || other.startsWith(`${lower}/`) || lower.startsWith(`${other}/`);
+    return files.some((f) => taken(f.name.toLowerCase())) ? 'errornametaken' : '';
+};
+
+/**
+ * What the tabs of the files say: the name without folders, and the whole path where two files have the same name.
+ *
+ * @param {Array<{name: string}>} files
+ * @returns {string[]}
+ */
+export const tabNames = (files) => {
+    const names = files.map((f) => f.name.slice(folderOf(f.name).length));
+    return names.map((name, i) => (names.filter((n) => n.toLowerCase() === name.toLowerCase()).length > 1 ? files[i].name : name));
 };
 
 /**
@@ -260,13 +295,16 @@ const setupDownload = (root, files) => {
 /**
  * What the student is told after a project was loaded from an archive.
  *
- * @param {{files: Array, skipped: string[], folders: boolean}} project see readProject
+ * @param {{files: Array, skipped: string[], folders: boolean, moved: string}} project see readProject
  * @returns {Promise<string>}
  */
 const importMessage = async(project) => {
     const parts = [await getString('ziploaded', COMPONENT, project.files.map((f) => f.name).join(', '))];
     if (project.folders) {
         parts.push(await getString('zipfolders', COMPONENT));
+    }
+    if (project.moved) {
+        parts.push(await getString('zipmainmoved', COMPONENT, project.moved));
     }
     if (project.skipped.length) {
         const shown = project.skipped.slice(0, 10).join(', ') + (project.skipped.length > 10 ? ', ...' : '');
@@ -298,7 +336,8 @@ const setupUpload = (root, config, files, showError, replace) => {
                 lang: config.lang,
                 maxfiles: config.maxfiles,
                 mainnames: [files[0].name, mainFileName(config.lang)],
-                validname: (name) => nameProblem(name, []) === '',
+                folders: config.folders(),
+                validname: (name) => nameProblem(name, [], {folders: config.folders()}) === '',
             });
             if (files.some((f) => f.text.trim() !== '')) {
                 try {
@@ -347,6 +386,7 @@ const setupUpload = (root, config, files, showError, replace) => {
  * @param {Object} config
  * @param {string} config.lang
  * @param {number} config.maxfiles
+ * @param {function(): boolean} config.folders whether files may be in folders now
  * @param {boolean} config.noassist
  * @param {boolean} config.readonly
  * @param {Array<{name: string, text: string}>} config.files
@@ -391,6 +431,9 @@ const mount = async(root, config, strings) => {
 
     const buttons = () => Array.from(tabs.querySelectorAll('button'));
 
+    // The file that becomes the main program when the first one is deleted, or -1.
+    const nextMain = () => files.findIndex((f, i) => i > 0 && !f.name.includes('/'));
+
     // Which buttons make sense now: no adding past the limit, no deleting the last file, no moving the main one.
     const updateButtons = () => {
         const note = part('stepnote');
@@ -401,8 +444,10 @@ const mount = async(root, config, strings) => {
             return;
         }
         part('add').disabled = busy || files.length >= config.maxfiles;
-        part('delete').disabled = busy || files.length <= 1;
-        part('setmain').disabled = busy || active === 0;
+        // The main program is in no folder, so another file without one must take its place.
+        const next = nextMain();
+        part('delete').disabled = busy || files.length <= 1 || (active === 0 && next < 0);
+        part('setmain').disabled = busy || active === 0 || files[active].name.includes('/');
         part('rename').disabled = part('zipupload').disabled = busy;
     };
 
@@ -438,15 +483,18 @@ const mount = async(root, config, strings) => {
 
     const drawTabs = () => {
         tabs.replaceChildren();
+        const names = tabNames(files);
         files.forEach((file, i) => {
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'assignsubmission_codelab-tab';
             btn.setAttribute('role', 'tab');
-            btn.textContent = file.name;
+            btn.textContent = names[i];
             if (i === 0) {
                 btn.dataset.main = '1';
                 btn.title = strings.mainfile;
+            } else if (names[i] !== file.name) {
+                btn.title = file.name;
             }
             btn.addEventListener('click', () => select(i));
             btn.addEventListener('keydown', (e) => {
@@ -483,7 +531,8 @@ const mount = async(root, config, strings) => {
         changed();
     });
     // The language services know the other files too, so a header or a function of another file is not marked as an error.
-    editor.setCompanions?.(() => files.filter((file, i) => i !== active).map(({name, text}) => ({name, code: text})));
+    editor.setCompanions?.(() => files.filter((file, i) => i !== active).map(({name, text}) => ({name, code: text})),
+        () => folderOf(files[active].name));
     if (config.step) {
         tracker = trackFiles(editor, files, () => active, select);
     }
@@ -523,6 +572,7 @@ const mount = async(root, config, strings) => {
     const openName = (mode, value) => {
         naming = mode;
         nameInput.value = value;
+        nameInput.placeholder = config.folders() ? strings.filenamefolders : '';
         nameRow.hidden = false;
         nameInput.focus();
         nameInput.select();
@@ -530,7 +580,7 @@ const mount = async(root, config, strings) => {
     const acceptName = () => {
         const name = nameInput.value.trim();
         const others = naming === 'rename' ? files.filter((f, i) => i !== active) : files;
-        const problem = nameProblem(name, others);
+        const problem = nameProblem(name, others, {folders: config.folders(), main: naming === 'rename' && active === 0});
         if (problem) {
             showError(strings[problem]);
             return;
@@ -578,6 +628,10 @@ const mount = async(root, config, strings) => {
         } catch (e) {
             return;
         }
+        if (active === 0) {
+            const next = nextMain();
+            files.splice(1, 0, ...files.splice(next, 1));
+        }
         files.splice(active, 1);
         active = Math.min(active, files.length - 1);
         drawTabs();
@@ -594,7 +648,7 @@ const mount = async(root, config, strings) => {
  */
 const build = async(place, config) => {
     const keys = ['mainfile', 'editorlabel', 'errorname', 'errornametaken', 'deletefile', 'confirmdelete', 'testsshown',
-        'testsdone', 'testsnone', 'testsbusy', 'commentline'];
+        'testsdone', 'testsnone', 'testsbusy', 'commentline', 'errorpath', 'errorfolders', 'errormainfolder', 'filenamefolders'];
     const values = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
     const strings = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
     config.step = stepMode(config);
@@ -620,6 +674,8 @@ const build = async(place, config) => {
  * @param {number} options.maxfiles
  * @param {boolean} options.noassist
  * @param {Array<{name: string, text: string}>} [options.starter] files for a project that is still empty
+ * @param {boolean} [options.folders] files may be in folders
+ * @param {string} [options.foldersfieldid] id of a checkbox that allows folders (the settings form): it decides
  * @param {string} [options.langfieldid] id of a select with the language (the settings form): it decides the language
  * @param {boolean} [options.run] the program can be run
  * @param {number} [options.contextid] the context the program is run in
@@ -633,7 +689,7 @@ const build = async(place, config) => {
  */
 export const init = async({
     fieldid, lang, maxfiles, noassist, starter = [], langfieldid = '', run = false, contextid = 0, cmid = 0,
-    hastests = false, showresults = false, setup = '', pyodide = '', interactive = [],
+    hastests = false, showresults = false, setup = '', pyodide = '', interactive = [], folders = false, foldersfieldid = '',
 }) => {
     const field = document.getElementById(fieldid);
     if (!field) {
@@ -658,6 +714,7 @@ export const init = async({
     const config = {
         lang,
         maxfiles: Math.max(1, Math.min(MAX_FILES, maxfiles)),
+        folders: () => (foldersfieldid ? !!document.getElementById(foldersfieldid)?.checked : folders),
         noassist,
         readonly: false,
         files,
@@ -721,7 +778,8 @@ export const view = async({
     container.after(place);
     try {
         await build(place, {
-            lang, maxfiles: MAX_FILES, noassist: true, readonly: true, files, onChange: null, run, contextid, cmid,
+            lang, maxfiles: MAX_FILES, folders: () => false,
+            noassist: true, readonly: true, files, onChange: null, run, contextid, cmid,
             hastests: false, showresults: false, comments, canedit, commentsof, setup,
             pyodide, interactive,
         });

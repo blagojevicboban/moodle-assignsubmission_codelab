@@ -123,5 +123,17 @@ function xmldb_assignsubmission_codelab_upgrade($oldversion) {
         }
         upgrade_plugin_savepoint(true, 2026122702, 'assignsubmission', 'codelab');
     }
+    if ($oldversion < 2026122703) {
+        // A comment can be on a file in a folder. The column is in an index, which is made again.
+        $table = new xmldb_table('assignsubmission_codelab_comment');
+        $index = new xmldb_index('submission_file', XMLDB_INDEX_NOTUNIQUE, ['submission', 'filename', 'line']);
+        if ($dbman->index_exists($table, $index)) {
+            $dbman->drop_index($table, $index);
+        }
+        $field = new xmldb_field('filename', XMLDB_TYPE_CHAR, '100', null, XMLDB_NOTNULL, null, null, 'submission');
+        $dbman->change_field_precision($table, $field);
+        $dbman->add_index($table, $index);
+        upgrade_plugin_savepoint(true, 2026122703, 'assignsubmission', 'codelab');
+    }
     return true;
 }

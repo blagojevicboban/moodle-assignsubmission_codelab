@@ -18,8 +18,8 @@ namespace assignsubmission_codelab\local;
 
 /**
  * Rules for the files of a project: the same limits as the run service of tiny_codelab and the CodeLab runner, so that
- * every saved project can be run (at most 15 flat files, names of letters, digits and _ with one extension, 64 KB each and
- * 384 KB together).
+ * every saved project can be run (at most 15 files, names of letters, digits and _ with one extension, up to three folders when
+ * the assignment allows them, 64 KB each and 384 KB together).
  *
  * @package    assignsubmission_codelab
  * @copyright  2026 Boban Blagojević
@@ -48,7 +48,55 @@ class project {
      * @return bool
      */
     public static function valid_name(string $name): bool {
-        return strlen($name) <= self::MAX_NAME && preg_match('/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)?$/', $name) === 1;
+        return strlen($name) <= self::MAX_NAME && preg_match('/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)?$/D', $name) === 1;
+    }
+
+    /**
+     * The folders of a path, the outer one first: models and models/shapes for models/shapes/Circle.java.
+     *
+     * @param string $path
+     * @return string[]
+     */
+    private static function folders_of(string $path): array {
+        $folders = [];
+        for ($at = strpos($path, '/'); $at !== false; $at = strpos($path, '/', $at + 1)) {
+            $folders[] = substr($path, 0, $at);
+        }
+        return $folders;
+    }
+
+    /**
+     * Why the names of the files of a project are not allowed.
+     *
+     * @param string[] $names the main program first
+     * @param bool $folders the assignment allows folders
+     * @return string '' or a string identifier of this plugin
+     */
+    private static function names_problem(array $names, bool $folders): string {
+        $keys = array_map('strtolower', $names);
+        if (count(array_unique($keys)) !== count($keys)) {
+            return 'errorname';
+        }
+        foreach ($names as $i => $name) {
+            if (!str_contains($name, '/')) {
+                if (!self::valid_name($name)) {
+                    return 'errorname';
+                }
+                continue;
+            }
+            if (!$folders) {
+                return 'errorfolders';
+            }
+            // A folder and a file of one name cannot be in the same place.
+            $taken = array_intersect(self::folders_of(strtolower($name)), $keys);
+            if ($taken || !\tiny_codelab\local\languages::valid_file($name)) {
+                return 'errorpath';
+            }
+            if ($i === 0) {
+                return 'errormainfolder';
+            }
+        }
+        return '';
     }
 
     /**
@@ -56,9 +104,10 @@ class project {
      *
      * @param string $json the list as JSON ('' is an empty project)
      * @param int $maxfiles the most files the assignment allows
+     * @param bool $folders files may be in folders (models/Shape.java); the main program never is
      * @return array ['files' => list of ['name', 'text'], 'error' => '' or a string identifier of this plugin]
      */
-    public static function parse(string $json, int $maxfiles = self::MAX_FILES): array {
+    public static function parse(string $json, int $maxfiles = self::MAX_FILES, bool $folders = false): array {
         $json = trim($json);
         if ($json === '') {
             return ['files' => [], 'error' => ''];
@@ -72,7 +121,6 @@ class project {
             return ['files' => [], 'error' => 'errortoomany'];
         }
         $files = [];
-        $seen = [];
         $total = 0;
         foreach ($list as $item) {
             if (
@@ -80,11 +128,6 @@ class project {
                     || !isset($item['text']) || !is_string($item['text'])
             ) {
                 return ['files' => [], 'error' => 'errorinvalid'];
-            }
-            $name = $item['name'];
-            $key = strtolower($name);
-            if (!self::valid_name($name) || isset($seen[$key])) {
-                return ['files' => [], 'error' => 'errorname'];
             }
             if (strlen($item['text']) > self::MAX_FILE_BYTES) {
                 return ['files' => [], 'error' => 'errortoolarge'];
@@ -97,10 +140,10 @@ class project {
             if (str_contains($item['text'], "\0") || !mb_check_encoding($item['text'], 'UTF-8')) {
                 return ['files' => [], 'error' => 'errorbinary'];
             }
-            $seen[$key] = true;
-            $files[] = ['name' => $name, 'text' => str_replace("\r\n", "\n", $item['text'])];
+            $files[] = ['name' => $item['name'], 'text' => str_replace("\r\n", "\n", $item['text'])];
         }
-        return ['files' => $files, 'error' => ''];
+        $problem = self::names_problem(array_column($files, 'name'), $folders);
+        return ['files' => $problem === '' ? $files : [], 'error' => $problem];
     }
 
     /** The most tests of an assignment. */

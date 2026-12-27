@@ -351,6 +351,72 @@ final class locallib_test extends \advanced_testcase {
     }
 
     /**
+     * The setting for folders needs a server that takes them, and stays when that server does not answer.
+     */
+    public function test_folders_of_server(): void {
+        [, , $plugin] = $this->setup_assignment(['assignsubmission_codelab_folders' => 1]);
+        $this->assertFalse($plugin->allows_folders());
+        set_config('runnerurl', 'wss://runner.example.org', 'tiny_codelab');
+        set_config('runnersecret', 'my-secret-0123456789', 'tiny_codelab');
+        $server = function (array $info): void {
+            \cache::make('tiny_codelab', 'languages')->set(
+                (new \tiny_codelab\local\runner_client())->cache_key(),
+                $info + ['versions' => ['python' => '', 'java' => '', 'mysql' => ''], 'error' => '', 'time' => time()]
+            );
+        };
+        $save = function (string $lang, int $folders = 1) use ($plugin): bool {
+            $plugin->save_settings((object) [
+                'assignsubmission_codelab_lang' => $lang,
+                'assignsubmission_codelab_maxfiles' => 6,
+                'assignsubmission_codelab_folders' => $folders,
+            ]);
+            return $plugin->allows_folders();
+        };
+        $server(['ok' => true]);
+        $this->assertFalse($save('python'));
+        $server(['ok' => true, 'folders' => 3]);
+        $this->assertTrue($save('python'));
+        $this->assertFalse($save('mysql'));
+        $this->assertTrue($save('java'));
+        $server(['ok' => false]);
+        $this->assertTrue($save('java'));
+        $this->assertFalse($save('python'));
+        $server(['ok' => true, 'folders' => 3]);
+        $this->assertFalse($save('java', 0));
+    }
+
+    /**
+     * A project with folders: saved, read back in order, copied, and downloaded without losing a file.
+     */
+    public function test_save_with_folders(): void {
+        [$assign, $student, $plugin] = $this->setup_assignment(['assignsubmission_codelab_maxfiles' => 4]);
+        $submission = $assign->get_user_submission($student->id, true);
+        $files = [
+            ['name' => 'main.py', 'text' => 'import models.shape'],
+            ['name' => 'models/shape.py', 'text' => 'a = 1'],
+            ['name' => 'models/round/shape.py', 'text' => 'b = 2'],
+            ['name' => 'util.py', 'text' => 'c = 3'],
+        ];
+        $this->assertFalse($plugin->save($submission, $this->form_data($files)));
+        $plugin->set_config('folders', 1);
+        $this->assertTrue($plugin->save($submission, $this->form_data($files)));
+        $this->assertEquals($files, $plugin->get_project_files($submission->id));
+        $this->assertSame(
+            ['main.py', 'models-shape.py', 'models-round-shape.py', 'util.py'],
+            array_keys($plugin->get_files($submission, $student))
+        );
+        $other = clone $submission;
+        $other->id = $submission->id + 1000;
+        $this->assertTrue($plugin->copy_submission($submission, $other));
+        $this->assertEquals($files, $plugin->get_project_files($other->id));
+        $this->assertStringContainsString('models/round/shape.py', $plugin->view($submission));
+        $long = str_repeat('a', 40) . '/' . str_repeat('b', 40) . '/shape.py';
+        $files[1]['name'] = $long;
+        $this->assertTrue($plugin->save($submission, $this->form_data($files)));
+        $this->assertSame($long, $plugin->get_project_files($submission->id)[1]['name']);
+    }
+
+    /**
      * A copy of the assignment (backup and restore) keeps the test file.
      */
     public function test_copy_of_assignment_keeps_test_file(): void {

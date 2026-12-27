@@ -42,7 +42,7 @@ const show = (box, answer, strings) => {
     problem.hidden = !answer.problem;
     if (answer.status !== 'done') {
         const nothing = answer.status === 'notests' || answer.status === 'nosubmission';
-        const failed = answer.status === 'toomany' ? strings.reruntoomany : strings.testsbusy;
+        const failed = {toomany: strings.reruntoomany, nofolders: strings.testsnofolders}[answer.status] || strings.testsbusy;
         summary.textContent = nothing ? strings.rerunnone : failed;
         return;
     }
@@ -69,7 +69,7 @@ export const init = async({containerid, cmid, userid}) => {
     if (!button) {
         return;
     }
-    const keys = ['rerunnone', 'reruntoomany', 'testsbusy'];
+    const keys = ['rerunnone', 'reruntoomany', 'testsbusy', 'testsnofolders'];
     const values = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
     const strings = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
     button.addEventListener('click', async() => {

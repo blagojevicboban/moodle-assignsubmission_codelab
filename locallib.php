@@ -87,10 +87,33 @@ class assign_submission_codelab extends assign_submission_plugin {
     }
 
     /**
+     * Whether the files of a project may be in folders.
+     *
+     * @return bool
+     */
+    public function allows_folders(): bool {
+        return (bool) $this->get_config('folders');
+    }
+
+    /**
+     * The languages with folders the teacher can choose: those of the server, and the one chosen before, so that a server
+     * that does not answer now changes nothing.
+     *
+     * @return string[]
+     */
+    private function folder_languages(): array {
+        $langs = \tiny_codelab\local\languages::folder_languages();
+        if ($this->allows_folders()) {
+            $langs[] = (string) $this->get_config('lang');
+        }
+        return array_values(array_unique($langs));
+    }
+
+    /**
      * The files of a project as stored files, the main program first.
      *
      * @param int $submissionid
-     * @return stored_file[] by file name
+     * @return stored_file[] by the path in the project, as models/Shape.java
      */
     private function stored_files($submissionid): array {
         $fs = get_file_storage();
@@ -104,7 +127,7 @@ class assign_submission_codelab extends assign_submission_plugin {
         );
         $files = [];
         foreach ($stored as $file) {
-            $files[$file->get_filename()] = $file;
+            $files[ltrim($file->get_filepath(), '/') . $file->get_filename()] = $file;
         }
         return $files;
     }
@@ -153,6 +176,20 @@ class assign_submission_codelab extends assign_submission_plugin {
         $mform->setDefault('assignsubmission_codelab_maxfiles', $this->max_files());
         $mform->hideIf('assignsubmission_codelab_maxfiles', 'assignsubmission_codelab_enabled', 'notchecked');
 
+        // Folders need the CodeLab runner 0.46.0: a site without it has no such setting.
+        $folderlangs = $this->folder_languages();
+        if (array_intersect(array_keys($langs), $folderlangs)) {
+            $label = get_string('folders', 'assignsubmission_codelab');
+            $mform->addElement('advcheckbox', 'assignsubmission_codelab_folders', $label);
+            $mform->addHelpButton('assignsubmission_codelab_folders', 'folders', 'assignsubmission_codelab');
+            $mform->setDefault('assignsubmission_codelab_folders', (int) $this->allows_folders());
+            $mform->hideIf('assignsubmission_codelab_folders', 'assignsubmission_codelab_enabled', 'notchecked');
+            $without = array_diff(array_keys($langs), $folderlangs);
+            if ($without) {
+                $mform->hideIf('assignsubmission_codelab_folders', 'assignsubmission_codelab_lang', 'in', implode('|', $without));
+            }
+        }
+
         $mform->addElement('advcheckbox', 'assignsubmission_codelab_allowrun', get_string('allowrun', 'assignsubmission_codelab'));
         $allowrun = $this->get_config('allowrun');
         $mform->setDefault('assignsubmission_codelab_allowrun', $allowrun === false ? 1 : (int) $allowrun);
@@ -177,6 +214,7 @@ class assign_submission_codelab extends assign_submission_plugin {
         $this->start_editor('id_assignsubmission_codelab_starter', [
             'lang' => $this->get_config('lang') ?: 'python',
             'langfieldid' => 'id_assignsubmission_codelab_lang',
+            'foldersfieldid' => 'id_assignsubmission_codelab_folders',
             'noassist' => false,
             'run' => false,
         ]);
@@ -255,7 +293,11 @@ class assign_submission_codelab extends assign_submission_plugin {
             return [];
         }
         $errors = [];
-        $parsed = project::parse((string) ($data['assignsubmission_codelab_starter'] ?? ''), $this->max_files_of($data));
+        $parsed = project::parse(
+            (string) ($data['assignsubmission_codelab_starter'] ?? ''),
+            $this->max_files_of($data),
+            $this->folders_of($data)
+        );
         if ($parsed['error'] !== '') {
             $errors['assignsubmission_codelab_starter'] = get_string($parsed['error'], 'assignsubmission_codelab');
         }
@@ -295,16 +337,31 @@ class assign_submission_codelab extends assign_submission_plugin {
     }
 
     /**
+     * Whether the settings form allows folders, in a language that can have them.
+     *
+     * @param array $data
+     * @return bool
+     */
+    private function folders_of(array $data): bool {
+        return !empty($data['assignsubmission_codelab_folders'])
+            && in_array((string) ($data['assignsubmission_codelab_lang'] ?? ''), $this->folder_languages(), true);
+    }
+
+    /**
      * Start the editor of the files over a field of the page.
      *
      * @param string $fieldid id of the field with the files as JSON
-     * @param array $options lang, maxfiles, noassist, starter, langfieldid
+     * @param array $options lang, maxfiles, folders, noassist, starter, langfieldid, foldersfieldid
      * @return void
      */
     private function start_editor(string $fieldid, array $options): void {
         global $PAGE;
         $PAGE->requires->js_call_amd('assignsubmission_codelab/projecteditor', 'init', [
-            ['fieldid' => $fieldid, 'maxfiles' => $this->max_files()] + $options + $this->run_options(),
+            [
+                'fieldid' => $fieldid,
+                'maxfiles' => $this->max_files(),
+                'folders' => $this->allows_folders(),
+            ] + $options + $this->run_options(),
         ]);
     }
 
@@ -459,10 +516,13 @@ class assign_submission_codelab extends assign_submission_plugin {
      */
     public function save_settings(stdClass $data) {
         $lang = $data->assignsubmission_codelab_lang ?? 'python';
+        // Before the language: the one chosen before counts.
+        $folders = $this->folders_of((array) $data);
+        $this->set_config('folders', $folders ? 1 : 0);
         $this->set_config('lang', clean_param($lang, PARAM_ALPHANUMEXT));
         $this->set_config('allowrun', empty($data->assignsubmission_codelab_allowrun) ? 0 : 1);
         $this->set_config('noassist', empty($data->assignsubmission_codelab_noassist) ? 0 : 1);
-        $starter = project::parse((string) ($data->assignsubmission_codelab_starter ?? ''), project::MAX_FILES);
+        $starter = project::parse((string) ($data->assignsubmission_codelab_starter ?? ''), project::MAX_FILES, $folders);
         $this->set_config('starter', $starter['error'] === '' && $starter['files'] ? json_encode($starter['files']) : '');
         $tests = (string) ($data->assignsubmission_codelab_tests ?? '');
         $this->set_config('tests', project::parse_tests($tests)['error'] === '' ? trim($tests) : '');
@@ -512,7 +572,7 @@ class assign_submission_codelab extends assign_submission_plugin {
      */
     public function save(stdClass $submission, stdClass $data) {
         global $DB;
-        $parsed = project::parse((string) ($data->{self::FIELD} ?? ''), $this->max_files());
+        $parsed = project::parse((string) ($data->{self::FIELD} ?? ''), $this->max_files(), $this->allows_folders());
         if ($parsed['error'] !== '') {
             $this->set_error(get_string($parsed['error'], 'assignsubmission_codelab'));
             return false;
@@ -523,13 +583,14 @@ class assign_submission_codelab extends assign_submission_plugin {
         $fs->delete_area_files($contextid, 'assignsubmission_codelab', ASSIGNSUBMISSION_CODELAB_FILEAREA, $submission->id);
         $total = 0;
         foreach ($files as $file) {
+            $folder = dirname($file['name']);
             $fs->create_file_from_string([
                 'contextid' => $contextid,
                 'component' => 'assignsubmission_codelab',
                 'filearea' => ASSIGNSUBMISSION_CODELAB_FILEAREA,
                 'itemid' => $submission->id,
-                'filepath' => '/',
-                'filename' => $file['name'],
+                'filepath' => $folder === '.' ? '/' : '/' . $folder . '/',
+                'filename' => basename($file['name']),
             ], $file['text']);
             $total += strlen($file['text']);
         }
@@ -723,7 +784,7 @@ class assign_submission_codelab extends assign_submission_plugin {
      * @return array list of ['name', 'text']
      */
     public function get_starter_files(): array {
-        return project::parse((string) $this->get_config('starter'))['files'];
+        return project::parse((string) $this->get_config('starter'), project::MAX_FILES, true)['files'];
     }
 
     /**
@@ -751,7 +812,7 @@ class assign_submission_codelab extends assign_submission_plugin {
      * @return bool
      */
     public function submission_is_empty(stdClass $data) {
-        $parsed = project::parse((string) ($data->{self::FIELD} ?? ''));
+        $parsed = project::parse((string) ($data->{self::FIELD} ?? ''), project::MAX_FILES, true);
         return $parsed['error'] === '' && (project::is_blank($parsed['files']) || $this->is_starter($parsed['files']));
     }
 
@@ -1012,14 +1073,20 @@ class assign_submission_codelab extends assign_submission_plugin {
     }
 
     /**
-     * The files for downloading all submissions: the stored files of the project.
+     * The files for downloading all submissions: the stored files of the project. The archive of Moodle has no folders inside
+     * a project and would keep only one of two files of the same name, so models/Shape.java is there as models-Shape.java
+     * (no name of a file has a hyphen).
      *
      * @param stdClass $submission
      * @param stdClass $user
      * @return array file name => stored_file
      */
     public function get_files(stdClass $submission, stdClass $user) {
-        return $this->stored_files($submission->id);
+        $files = [];
+        foreach ($this->stored_files($submission->id) as $path => $file) {
+            $files[str_replace('/', '-', $path)] = $file;
+        }
+        return $files;
     }
 
     /**

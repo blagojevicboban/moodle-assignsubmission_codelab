@@ -100,6 +100,31 @@ test('folders are left out and reported', async() => {
     assert.equal(project.folders, true);
 });
 
+// The rule of a path in an assignment with folders.
+const withFolders = {
+    folders: true, validname: (name) => /^(?:[A-Za-z0-9_]{1,40}\/){0,3}[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)?$/.test(name),
+};
+
+test('with folders: the folder of the main program is the root, other files keep their folders', async() => {
+    const project = await read(zip({
+        'App/README.txt': 'r', 'App/src/models/Shape.java': 's', 'App/src/models/shapes/Circle.java': 'c',
+        'App/src/util/Shape.java': 'u', 'App/src/Main.java': 'm', 'App/src/a/b/c/d/Deep.java': 'd',
+    }), {...withFolders, lang: 'java', mainnames: ['Main.java']});
+    assert.deepEqual(names(project), [
+        'Main.java', 'README.txt', 'models/Shape.java', 'models/shapes/Circle.java', 'util/Shape.java',
+    ]);
+    assert.deepEqual(project.skipped, ['App/src/a/b/c/d/Deep.java']);
+    assert.equal(project.folders, false);
+    assert.equal(project.moved, '');
+});
+
+test('with folders: a main program beside other folders with code leaves its folder', async() => {
+    const project = await read(zip({'p/app/main.py': '1', 'p/app/view.py': '2', 'p/lib/util.py': '3'}), withFolders);
+    assert.deepEqual(names(project), ['main.py', 'app/view.py', 'lib/util.py']);
+    assert.equal(project.moved, 'app/main.py');
+    await fails(zip({'app/main.py': '1', 'main.PY': '2', 'x/y.py': '3'}), 'errorzipsamepath', withFolders);
+});
+
 test('the main file of the project now wins over the usual name', async() => {
     const project = await read(zip({'main.py': '1', 'app.py': '2'}), {mainnames: ['app.py', 'main.py']});
     assert.deepEqual(names(project), ['app.py', 'main.py']);

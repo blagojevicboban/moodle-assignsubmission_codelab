@@ -75,14 +75,15 @@ class run_tests extends external_api {
         if (!$total) {
             return self::result('notests', 0, 0, $show);
         }
-        $parsed = project::parse($params['files'], $plugin->max_files());
+        $parsed = project::parse($params['files'], $plugin->max_files(), $plugin->allows_folders());
         if ($parsed['error'] !== '' || !$parsed['files']) {
             return self::result('invalid', 0, $total, $show, $parsed['error']);
         }
         $list = $parsed['files'];
         $outcome = $plugin->run_all_tests($list);
         if ($outcome['status'] !== 'done') {
-            return self::result($outcome['status'], 0, $total, $show);
+            $message = $outcome['status'] === 'nofolders' ? 'testsnofolders' : '';
+            return self::result($outcome['status'], 0, $total, $show, $message);
         }
         $submission = $assign->get_user_submission($USER->id, true);
         $plugin->save_test_result($submission->id, $plugin->test_hash($list), $outcome['passed'], $total, $outcome['detail']);

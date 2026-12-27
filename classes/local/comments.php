@@ -16,6 +16,8 @@
 
 namespace assignsubmission_codelab\local;
 
+use tiny_codelab\local\languages;
+
 /**
  * The comments of a teacher on the lines of a project: add, delete, list and count. The rights are checked by the
  * callers (web services and the view of the submission).
@@ -62,7 +64,7 @@ class comments {
         if (\core_text::strlen($text) > self::MAX_LENGTH) {
             throw new \moodle_exception('errorcommenttoolong', 'assignsubmission_codelab', '', self::MAX_LENGTH);
         }
-        if ($line < 1 || $line > 99999 || $filename === '' || \core_text::strlen($filename) > 40) {
+        if ($line < 1 || $line > 99999 || $filename === '' || \core_text::strlen($filename) > languages::MAX_PATH) {
             throw new \moodle_exception('errorcommentline', 'assignsubmission_codelab');
         }
         if (self::count($submissionid) >= self::MAX_COMMENTS) {
