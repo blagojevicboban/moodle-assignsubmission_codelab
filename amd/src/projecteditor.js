@@ -33,7 +33,7 @@ import {setup as setupComments} from 'assignsubmission_codelab/linecomments';
 import {createStepper, stepMode, trackFiles} from 'assignsubmission_codelab/stepper';
 
 /** The most files and the rule of a name: the same as the run service of tiny_codelab (and the PHP side of this plugin). */
-const MAX_FILES = 6;
+const MAX_FILES = 15;
 const NAME_RULE = /^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)?$/;
 const MAX_NAME = 40;
 
@@ -413,6 +413,11 @@ const mount = async(root, config, strings) => {
             btn.setAttribute('aria-selected', i === active ? 'true' : 'false');
             btn.tabIndex = i === active ? 0 : -1;
         });
+        // On a phone the tabs are one line that scrolls.
+        const tab = buttons()[active];
+        if (tab && tabs.scrollWidth > tabs.clientWidth) {
+            tabs.scrollLeft = tab.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - tab.offsetWidth) / 2;
+        }
         if (editor) {
             switching = true;
             tracker?.leave();

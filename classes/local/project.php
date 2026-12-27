@@ -18,15 +18,22 @@ namespace assignsubmission_codelab\local;
 
 /**
  * Rules for the files of a project: the same limits as the run service of tiny_codelab and the CodeLab runner, so that
- * every saved project can be run (at most 6 flat files, names of letters, digits and _ with one extension, 64 KB each).
+ * every saved project can be run (at most 15 flat files, names of letters, digits and _ with one extension, 64 KB each and
+ * 384 KB together).
  *
  * @package    assignsubmission_codelab
  * @copyright  2026 Boban Blagojević
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class project {
-    /** The most files of a project: the main program and five more (the limit of the run service). */
-    const MAX_FILES = 6;
+    /** The most files of a project: the main program and 14 more (the limit of the run service). */
+    const MAX_FILES = 15;
+
+    /** The files of an assignment whose teacher chose no other number. */
+    const DEFAULT_FILES = 6;
+
+    /** The most bytes of all files of a project. */
+    const MAX_TOTAL_BYTES = 393216;
 
     /** The most bytes of one file (jobe::MAX_SIZE of tiny_codelab). */
     const MAX_FILE_BYTES = 65536;
@@ -66,6 +73,7 @@ class project {
         }
         $files = [];
         $seen = [];
+        $total = 0;
         foreach ($list as $item) {
             if (
                 !is_array($item) || !isset($item['name']) || !is_string($item['name'])
@@ -80,6 +88,10 @@ class project {
             }
             if (strlen($item['text']) > self::MAX_FILE_BYTES) {
                 return ['files' => [], 'error' => 'errortoolarge'];
+            }
+            $total += strlen($item['text']);
+            if ($total > self::MAX_TOTAL_BYTES) {
+                return ['files' => [], 'error' => 'errortotal'];
             }
             // Text only: a file with a NUL byte, or one that is not UTF-8, is a binary file.
             if (str_contains($item['text'], "\0") || !mb_check_encoding($item['text'], 'UTF-8')) {

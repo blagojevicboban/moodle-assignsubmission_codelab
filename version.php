@@ -25,9 +25,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'assignsubmission_codelab';
-$plugin->version   = 2026122701;
+$plugin->version   = 2026122702;
 $plugin->requires  = 2024100700; // Moodle 4.5.
 $plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '0.9.0';
-$plugin->dependencies = ['tiny_codelab' => 2026122000];
+$plugin->release   = '0.10.0';
+$plugin->dependencies = ['tiny_codelab' => 2026122707];

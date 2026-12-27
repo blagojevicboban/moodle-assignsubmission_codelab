@@ -71,7 +71,19 @@ class assign_submission_codelab extends assign_submission_plugin {
     public function max_files(): int {
         $max = (int) $this->get_config('maxfiles');
         $limit = $this->get_test_file() === '' ? project::MAX_FILES : testfile::MAX_PROJECT_FILES;
-        return $max > 0 ? min($max, $limit) : $limit;
+        return min($max > 0 ? $max : project::DEFAULT_FILES, $limit);
+    }
+
+    /**
+     * The most files the teacher can choose: what the server of this site can run, and never less than was chosen before, so
+     * that a server that does not answer now changes nothing.
+     *
+     * @param bool $testfile the assignment has a test file
+     * @return int
+     */
+    private function most_files(bool $testfile): int {
+        $extra = max(\tiny_codelab\local\languages::max_files(), (int) $this->get_config('maxfiles') - 1);
+        return $testfile ? min($extra, testfile::MAX_PROJECT_FILES) : min($extra + 1, project::MAX_FILES);
     }
 
     /**
@@ -128,7 +140,7 @@ class assign_submission_codelab extends assign_submission_plugin {
         $mform->hideIf('assignsubmission_codelab_lang', 'assignsubmission_codelab_enabled', 'notchecked');
 
         $counts = [];
-        for ($i = 1; $i <= project::MAX_FILES; $i++) {
+        for ($i = 1, $most = $this->most_files(false); $i <= $most; $i++) {
             $counts[$i] = $i;
         }
         $mform->addElement(
@@ -276,10 +288,10 @@ class assign_submission_codelab extends assign_submission_plugin {
      * @return int
      */
     private function max_files_of(array $data): int {
-        $max = (int) ($data['assignsubmission_codelab_maxfiles'] ?? project::MAX_FILES);
+        $max = (int) ($data['assignsubmission_codelab_maxfiles'] ?? project::DEFAULT_FILES);
         $testfile = testfile::supports((string) ($data['assignsubmission_codelab_lang'] ?? ''))
             && trim((string) ($data['assignsubmission_codelab_testfile'] ?? '')) !== '';
-        return max(1, min($testfile ? testfile::MAX_PROJECT_FILES : project::MAX_FILES, $max));
+        return max(1, min($this->most_files($testfile), $max));
     }
 
     /**
@@ -448,8 +460,6 @@ class assign_submission_codelab extends assign_submission_plugin {
     public function save_settings(stdClass $data) {
         $lang = $data->assignsubmission_codelab_lang ?? 'python';
         $this->set_config('lang', clean_param($lang, PARAM_ALPHANUMEXT));
-        $max = (int) ($data->assignsubmission_codelab_maxfiles ?? project::MAX_FILES);
-        $this->set_config('maxfiles', max(1, min(project::MAX_FILES, $max)));
         $this->set_config('allowrun', empty($data->assignsubmission_codelab_allowrun) ? 0 : 1);
         $this->set_config('noassist', empty($data->assignsubmission_codelab_noassist) ? 0 : 1);
         $starter = project::parse((string) ($data->assignsubmission_codelab_starter ?? ''), project::MAX_FILES);
@@ -460,6 +470,8 @@ class assign_submission_codelab extends assign_submission_plugin {
         $testfile = str_replace("\r\n", "\n", (string) ($data->assignsubmission_codelab_testfile ?? ''));
         $good = testfile::supports($lang) && trim($testfile) !== '' && testfile::problem($lang, $testfile) === '';
         $this->set_config('testfile', $good ? $testfile : '');
+        $max = (int) ($data->assignsubmission_codelab_maxfiles ?? project::DEFAULT_FILES);
+        $this->set_config('maxfiles', max(1, min($this->most_files($good), $max)));
         $setup = (string) ($data->assignsubmission_codelab_setup ?? '');
         $this->set_config('setup', $lang === 'mysql' && strlen($setup) <= project::MAX_FILE_BYTES ? trim($setup) : '');
         $this->set_config('showresults', empty($data->assignsubmission_codelab_showresults) ? 0 : 1);

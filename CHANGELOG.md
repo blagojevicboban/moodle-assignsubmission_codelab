@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.10.0 (2026-12-27)
+
+- A project can have up to 15 files instead of 6, 14 with a test file of the teacher. The teacher chooses the number in the
+  settings; the assignments there are now keep theirs, and a new one starts with 6. More than 6 need the CodeLab runner
+  0.44.0 or Jobe: with an older runner the settings offer up to 6.
+- All files of a project together have at most 384 KB, as much as six full files had before.
+- On a phone the tabs of the files are one line that scrolls.
+- Needs tiny_codelab 1.60.0.
+
 ## 0.9.0 (2026-12-27)
 
 - Step: the student, and the teacher in the view of the submission, go through the program line by line with the debugger

@@ -47,7 +47,7 @@ $string['default_help'] = 'Ako je postavljeno, ovaj način predaje biće podrazu
 $string['deletefile'] = 'Obriši fajl';
 $string['editorlabel'] = 'Kod fajla';
 $string['enabled'] = 'CodeLab projekat';
-$string['enabled_help'] = 'Kada je uključeno, učenici u CodeLab editoru koda pišu i predaju projekat od najviše šest fajlova u programskom jeziku.';
+$string['enabled_help'] = 'Kada je uključeno, učenici u CodeLab editoru koda pišu i predaju projekat od najviše 15 fajlova u programskom jeziku.';
 $string['errorbinary'] = 'Mogu da se predaju samo tekstualni fajlovi.';
 $string['errorcommentempty'] = 'Komentar je prazan.';
 $string['errorcommentline'] = 'Komentar traži fajl projekta i njegovu liniju.';
@@ -66,6 +66,7 @@ $string['errortests'] = 'Testovi nisu ispravno napisani: svaki test traži ulaz,
 $string['errortoolarge'] = 'Neki fajl je veći od 64 KB.';
 $string['errortoomany'] = 'Projekat ima više fajlova nego što ovaj zadatak dozvoljava.';
 $string['errortoomanytests'] = 'Testova ima više od 10.';
+$string['errortotal'] = 'Svi fajlovi zajedno su veći od 384 KB.';
 $string['errorziplarge'] = 'Arhiva je veća od 20 MB. Izostavite foldere koje pravi razvojno okruženje.';
 $string['errorzipnofiles'] = 'U arhivi nema tekstualnih fajlova koji mogu da budu deo projekta.';
 $string['errorzippassword'] = 'Arhiva je zaštićena lozinkom. Napravite arhivu bez lozinke.';
@@ -79,7 +80,7 @@ $string['lang'] = 'Programski jezik';
 $string['lang_help'] = 'Jezik projekata u ovom zadatku. Jezik već predatog projekta se ne menja kada ga ovde promenite.';
 $string['mainfile'] = 'Glavni program';
 $string['maxfiles'] = 'Najveći broj fajlova';
-$string['maxfiles_help'] = 'Najviše fajlova koje projekat može da ima, od 1 do 6. Prvi fajl je glavni program. Imena fajlova imaju slova, cifre i donje crte, sa jednom ekstenzijom, a fajlovi se ne stavljaju u foldere.';
+$string['maxfiles_help'] = 'Najviše fajlova koje projekat može da ima, od 1 do 15; stariji CodeLab runner dozvoljava 6. Svi fajlovi zajedno imaju najviše 384 KB. Prvi fajl je glavni program. Imena fajlova imaju slova, cifre i donje crte, sa jednom ekstenzijom, a fajlovi se ne stavljaju u foldere.';
 $string['noassist'] = 'Bez pomoći pri kucanju';
 $string['noassist_help'] = 'Isključuje dopunjavanje, savete i brze popravke u editoru, kao na kontrolnom.';
 $string['pluginname'] = 'CodeLab projekat';
@@ -101,7 +102,7 @@ $string['privacy:path'] = 'Projekat';
 $string['renamefile'] = 'Preimenuj';
 $string['rerunnone'] = 'Nema šta da se pokrene: zadatak nema testove ili učenik nema sačuvane fajlove.';
 $string['reruntests'] = 'Ponovo pokreni testove';
-$string['reruntoomany'] = 'Projekat ima šest fajlova. Uz test fajl projekat može da ima najviše pet, pa testovi ne mogu da se pokrenu.';
+$string['reruntoomany'] = 'Projekat ima 15 fajlova. Uz test fajl projekat može da ima najviše 14, pa testovi ne mogu da se pokrenu.';
 $string['run'] = 'Pokreni';
 $string['setmain'] = 'Postavi za glavni';
 $string['setup'] = 'Priprema baze (SQL)';
@@ -153,7 +154,7 @@ $string['testfile_help'] = 'Jedinični testovi koji pozivaju funkcije i klase pr
 
 Ostale provere: assert_true, assert_false, assert_ne i assert_near (assertTrue, AssertTrue, ASSERT_TRUE u ostalim jezicima). Prvo ide vrednost iz programa, pa očekivana.
 
-Uz test fajl projekat ima najviše pet fajlova. Učenicima napišite tačna imena fajlova, klasa i funkcija. Test fajl se nikad ne šalje u pregledač učenika, ali kod učenika radi zajedno sa testovima, pa ocena iz testova nije dokaz protiv namernog varanja: pogledajte i kod.';
+Uz test fajl projekat ima najviše 14 fajlova (5 ako je CodeLab runner stariji). Učenicima napišite tačna imena fajlova, klasa i funkcija. Test fajl se nikad ne šalje u pregledač učenika, ali kod učenika radi zajedno sa testovima, pa ocena iz testova nije dokaz protiv namernog varanja: pogledajte i kod.';
 $string['testfileproblem'] = 'Testovi nastavnika nisu mogli da se pokrenu sa vašim projektom. Proverite da li projekat radi bez grešaka i da li su imena fajlova, klasa, funkcija i parametara ista kao u zadatku.';
 $string['testnotrun'] = 'nije pokrenut, jer su testovi pre njega zaustavili program';
 $string['testpassedn'] = 'Test {$a}: prošao';

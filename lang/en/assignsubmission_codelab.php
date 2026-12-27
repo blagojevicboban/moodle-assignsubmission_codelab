@@ -47,7 +47,7 @@ $string['default_help'] = 'If set, this submission method will be enabled by def
 $string['deletefile'] = 'Delete file';
 $string['editorlabel'] = 'Code of the file';
 $string['enabled'] = 'CodeLab project';
-$string['enabled_help'] = 'If enabled, students write and submit a project of up to six files in a programming language, in the CodeLab code editor.';
+$string['enabled_help'] = 'If enabled, students write and submit a project of up to 15 files in a programming language, in the CodeLab code editor.';
 $string['errorbinary'] = 'Only text files can be submitted.';
 $string['errorcommentempty'] = 'The comment is empty.';
 $string['errorcommentline'] = 'The comment needs a file of the project and a line of it.';
@@ -66,6 +66,7 @@ $string['errortests'] = 'The tests are not written correctly: each test needs an
 $string['errortoolarge'] = 'A file is larger than 64 KB.';
 $string['errortoomany'] = 'The project has more files than this assignment allows.';
 $string['errortoomanytests'] = 'There are more than 10 tests.';
+$string['errortotal'] = 'All files together are larger than 384 KB.';
 $string['errorziplarge'] = 'The archive is larger than 20 MB. Leave out the folders that the IDE makes.';
 $string['errorzipnofiles'] = 'The archive has no text files that can be a part of the project.';
 $string['errorzippassword'] = 'The archive is protected by a password. Make one without a password.';
@@ -79,7 +80,7 @@ $string['lang'] = 'Programming language';
 $string['lang_help'] = 'The language of the projects of this assignment. The language of a project already submitted does not change when you change it here.';
 $string['mainfile'] = 'Main program';
 $string['maxfiles'] = 'Maximum number of files';
-$string['maxfiles_help'] = 'The most files a project may have, from 1 to 6. The first file is the main program. File names have letters, digits and underscores, with one extension, and files are not placed in folders.';
+$string['maxfiles_help'] = 'The most files a project may have, from 1 to 15; an older CodeLab runner allows 6. The files together have at most 384 KB. The first file is the main program. File names have letters, digits and underscores, with one extension, and files are not placed in folders.';
 $string['noassist'] = 'No typing help';
 $string['noassist_help'] = 'Turns off completions, hints and quick fixes in the editor, as for an exam.';
 $string['pluginname'] = 'CodeLab project';
@@ -101,7 +102,7 @@ $string['privacy:path'] = 'Project';
 $string['renamefile'] = 'Rename';
 $string['rerunnone'] = 'There is nothing to run: the assignment has no tests or the student has no saved files.';
 $string['reruntests'] = 'Run tests again';
-$string['reruntoomany'] = 'The project has six files. With a test file a project may have at most five, so the tests cannot run on it.';
+$string['reruntoomany'] = 'The project has 15 files. With a test file a project may have at most 14, so the tests cannot run on it.';
 $string['run'] = 'Run';
 $string['setmain'] = 'Make main';
 $string['setup'] = 'Database setup (SQL)';
@@ -153,7 +154,7 @@ $string['testfile_help'] = 'Unit tests that call the functions and classes of th
 
 Other checks: assert_true, assert_false, assert_ne and assert_near (assertTrue, AssertTrue, ASSERT_TRUE in the other languages). First comes the value of the program, then the expected one.
 
-With a test file a project has at most five files. Tell the students the exact names of files, classes and functions. The test file is never sent to the browser of a student, but the code of the student runs together with the tests, so the grade from tests is no proof against deliberate cheating: look at the code too.';
+With a test file a project has at most 14 files (5 with an older CodeLab runner). Tell the students the exact names of files, classes and functions. The test file is never sent to the browser of a student, but the code of the student runs together with the tests, so the grade from tests is no proof against deliberate cheating: look at the code too.';
 $string['testfileproblem'] = 'The tests of the teacher could not start with your project. Check that it has no errors and that the names of files, classes, functions and parameters are those of the assignment.';
 $string['testnotrun'] = 'not run, because tests before it stopped the program';
 $string['testpassedn'] = 'Test {$a}: passed';

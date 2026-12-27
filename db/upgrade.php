@@ -106,5 +106,22 @@ function xmldb_assignsubmission_codelab_upgrade($oldversion) {
         $records->close();
         upgrade_plugin_savepoint(true, 2026122601, 'assignsubmission', 'codelab');
     }
+    if ($oldversion < 2026122702) {
+        // With a test file a project had one file less than was chosen; now the number is saved as it counts.
+        $where = "subtype = 'assignsubmission' AND plugin = 'codelab' AND name = 'maxfiles' AND "
+            . $DB->sql_compare_text('value') . " = '6'";
+        foreach ($DB->get_records_select('assign_plugin_config', $where, null, '', 'id, assignment') as $config) {
+            $testfile = $DB->get_field('assign_plugin_config', 'value', [
+                'assignment' => $config->assignment,
+                'subtype' => 'assignsubmission',
+                'plugin' => 'codelab',
+                'name' => 'testfile',
+            ]);
+            if (trim((string) $testfile) !== '') {
+                $DB->set_field('assign_plugin_config', 'value', '5', ['id' => $config->id]);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026122702, 'assignsubmission', 'codelab');
+    }
     return true;
 }

@@ -128,4 +128,6 @@ test('archives that cannot be used', async() => {
     await fails(zip({'node_modules/a.js': '1'}), 'errorzipnofiles');
     await fails(zip({'a.py': '1', 'b.py': '2', 'c.py': '3'}), 'errorziptoomany', {maxfiles: 2});
     await fails(new ArrayBuffer(20 * 1024 * 1024 + 1), 'errorziplarge');
+    const large = Object.fromEntries(Array.from({length: 7}, (_, i) => [`f${i}.py`, 'a'.repeat(65536)]));
+    await fails(zip(large), 'errortotal', {maxfiles: 15});
 });

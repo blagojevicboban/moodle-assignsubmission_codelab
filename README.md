@@ -4,10 +4,10 @@
 
 [![Moodle Plugin CI](https://github.com/blagojevicboban/moodle-assignsubmission_codelab/actions/workflows/ci.yml/badge.svg)](https://github.com/blagojevicboban/moodle-assignsubmission_codelab/actions/workflows/ci.yml)
 
-A submission type for the Moodle **Assignment** activity: the student submits a **project of up to six files** in one
+A submission type for the Moodle **Assignment** activity: the student submits a **project of up to 15 files** in one
 programming language, written in the CodeLab code editor (Monaco), and the teacher reads, runs and grades it.
 
-> Status: **alpha (0.9.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
+> Status: **alpha (0.10.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
 > the tests, the results of every test for the teacher and the comments of the teacher on lines are done.
 
 Requires Moodle 4.5 to 5.3 and the plugin `tiny_codelab` (the editor and the run service). Programs run on the CodeLab
@@ -15,9 +15,10 @@ runner or Jobe, never on the Moodle server.
 
 ## Files of a project
 
-- At most 6 files, in one flat folder; the first file is the main program.
+- At most 15 files, in one flat folder; the first file is the main program. The teacher chooses the number (6 unless changed).
+  More than 6 need the CodeLab runner 0.44.0 or Jobe.
 - File names: letters, digits and `_`, with at most one extension, up to 40 characters (the rule of the run service).
-- Each file is text, up to 64 KB.
+- Each file is text, up to 64 KB, and all files together up to 384 KB.
 - Files are stored as Moodle files, so **Download all submissions**, backup and restore and the privacy export work as
   for any assignment.
 
@@ -45,7 +46,7 @@ def test_square_area():
   or `void TestName()`, without a class; C and C++: `TEST(name) { ... }`.
 - Checks: `assert_eq`, `assert_ne`, `assert_true`, `assert_false`, `assert_near` (`assertEq`, `AssertEq`, `ASSERT_EQ` in the
   other languages). First the value of the program, then the expected one.
-- With a test file a project has at most five files, since the test file is one of the six files of a run.
+- With a test file a project has at most 14 files, since the test file is one of the 15 files of a run.
 - The student sees how many tests passed, never their names or text. The teacher sees both.
 - The code of the student runs in the same process as the tests, as with any unit tests. A student who tries can fake a
   result, so read the code before you trust the grade.

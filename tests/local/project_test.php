@@ -75,10 +75,11 @@ final class project_test extends \basic_testcase {
      *
      * @param string $json
      * @param string $error
+     * @param int $maxfiles
      * @dataProvider bad
      */
-    public function test_parse_bad(string $json, string $error): void {
-        $result = project::parse($json, 3);
+    public function test_parse_bad(string $json, string $error, int $maxfiles = 3): void {
+        $result = project::parse($json, $maxfiles);
         $this->assertSame($error, $result['error']);
         $this->assertSame([], $result['files']);
     }
@@ -99,6 +100,8 @@ final class project_test extends \basic_testcase {
             'folder' => [json_encode([$one('src/a.py')]), 'errorname'],
             'twice' => [json_encode([$one('a.py'), $one('A.PY')]), 'errorname'],
             'too large' => [json_encode([$one('a.py', str_repeat('x', 65537))]), 'errortoolarge'],
+            'too large together' => [json_encode(array_map(fn($i) => $one("f$i.py", str_repeat('x', 65536)), range(1, 7))),
+                'errortotal', 15],
             'nul byte' => [json_encode([$one('a.bin', "ab\0cd")]), 'errorbinary'],
         ];
     }

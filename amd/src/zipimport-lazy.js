@@ -27,6 +27,9 @@
 export const MAX_ARCHIVE = 20 * 1024 * 1024;
 const MAX_FILE = 65536;
 
+/** The most bytes of all files of a project. */
+const MAX_TOTAL = 393216;
+
 /** Folders that IDEs, build tools and version control make: nothing in them is work of the student. */
 const JUNK_FOLDERS = new Set(['node_modules', '__pycache__', '__macosx', 'bin', 'obj', 'out', 'target', 'venv', 'env',
     'cmake-build-debug', 'cmake-build-release']);
@@ -253,6 +256,9 @@ export const readProject = async(buffer, {lang, maxfiles, mainnames, validname})
     }
     if (files.length > maxfiles) {
         throw new ZipError('errorziptoomany', {count: files.length, max: maxfiles});
+    }
+    if (files.reduce((sum, file) => sum + new TextEncoder().encode(file.text).length, 0) > MAX_TOTAL) {
+        throw new ZipError('errortotal');
     }
     files.unshift(...files.splice(findMain(files, lang, mainnames), 1));
     return {files, skipped, folders: hadFolders(paths)};

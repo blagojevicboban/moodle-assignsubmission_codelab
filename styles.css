@@ -127,3 +127,17 @@
     background: rgba(25, 135, 84, .12);
     border-left-color: #198754;
 }
+
+@media (max-width: 575.98px) {
+    .assignsubmission_codelab-tabs {
+        flex-wrap: nowrap;
+        width: 0;
+        min-width: 100%;
+        overflow-x: auto;
+    }
+
+    .assignsubmission_codelab-tab {
+        flex: 0 0 auto;
+        white-space: nowrap;
+    }
+}

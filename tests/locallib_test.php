@@ -293,12 +293,12 @@ final class locallib_test extends \advanced_testcase {
      */
     public function test_test_file(): void {
         [$assign, $student, $plugin] = $this->setup_assignment([
-            'assignsubmission_codelab_maxfiles' => 6,
+            'assignsubmission_codelab_maxfiles' => 15,
             'assignsubmission_codelab_tests' => "1\n===\n1",
             'assignsubmission_codelab_testfile' => "def test_one():\r\n    pass\r\ndef test_two():\r\n    pass\r\n",
         ]);
         $this->assertSame(3, $plugin->count_tests());
-        $this->assertSame(5, $plugin->max_files());
+        $this->assertSame(14, $plugin->max_files());
 
         $submission = $assign->get_user_submission($student->id, true);
         $files = [['name' => 'main.py', 'text' => 'print(1)']];
@@ -314,7 +314,40 @@ final class locallib_test extends \advanced_testcase {
         // Another language has no test file.
         $plugin->set_config('lang', 'mysql');
         $this->assertSame(1, $plugin->count_tests());
-        $this->assertSame(6, $plugin->max_files());
+        $this->assertSame(14, $plugin->max_files());
+    }
+
+    /**
+     * An older runner takes 6 files, one of them the test file; a number chosen before stays while the runner is away.
+     */
+    public function test_max_files_of_server(): void {
+        [, , $plugin] = $this->setup_assignment(['assignsubmission_codelab_maxfiles' => 15]);
+        $this->assertSame(15, $plugin->max_files());
+        set_config('runnerurl', 'wss://runner.example.org', 'tiny_codelab');
+        set_config('runnersecret', 'my-secret-0123456789', 'tiny_codelab');
+        $server = function (array $info): void {
+            \cache::make('tiny_codelab', 'languages')->set(
+                (new \tiny_codelab\local\runner_client())->cache_key(),
+                $info + ['versions' => ['python' => ''], 'error' => '', 'time' => time()]
+            );
+        };
+        $save = function (int $max, string $testfile = '') use ($plugin): int {
+            $plugin->save_settings((object) [
+                'assignsubmission_codelab_lang' => 'python',
+                'assignsubmission_codelab_maxfiles' => $max,
+                'assignsubmission_codelab_testfile' => $testfile,
+            ]);
+            return $plugin->max_files();
+        };
+        $server(['ok' => false]);
+        $this->assertSame(15, $save(15));
+        $server(['ok' => true]);
+        $this->assertSame(4, $save(4));
+        $this->assertSame(6, $save(15));
+        $this->assertSame(5, $save(6, "def test_one():\n    pass\n"));
+        $server(['ok' => true, 'maxfiles' => 14]);
+        $this->assertSame(15, $save(15));
+        $this->assertSame(14, $save(15, "def test_one():\n    pass\n"));
     }
 
     /**

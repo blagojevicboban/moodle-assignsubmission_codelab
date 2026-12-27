@@ -203,7 +203,7 @@ final class testfile_test extends \basic_testcase {
      */
     public function test_run_without_result(): void {
         $this->assertSame('busy', $this->run_four([['busy', []]])['status']);
-        $files = array_fill(0, 6, ['name' => 'a.py', 'text' => '']);
+        $files = array_fill(0, 15, ['name' => 'a.py', 'text' => '']);
         $this->assertSame('toomany', testfile::run('python', $files, self::FOUR, fn() => [])['status']);
     }
 

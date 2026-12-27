@@ -37,7 +37,7 @@ class testfile {
     const MAX_BYTES = 49152;
 
     /** The most files of a project with a test file: a run has six files, and one is the test file. */
-    const MAX_PROJECT_FILES = 5;
+    const MAX_PROJECT_FILES = 14;
 
     /** The most runs of one check: after a crash or an endless loop the tests go on from the next one. */
     const MAX_RUNS = 3;
