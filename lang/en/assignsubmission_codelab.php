@@ -134,6 +134,7 @@ $string['starterstatechanged'] = 'changed';
 $string['starterstatedeleted'] = 'deleted';
 $string['starterstatenew'] = 'new';
 $string['starterstatesame'] = 'not changed';
+$string['stepmain'] = 'Step and breakpoints stop only in the main program; the other files run without a stop.';
 $string['summary'] = '{$a->files} file(s), {$a->size}, {$a->lang}';
 $string['testendmemory'] = 'the memory ran out';
 $string['testendoutput'] = 'the program printed too much';

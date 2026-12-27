@@ -30,6 +30,7 @@ import Notification from 'core/notification';
 import Ajax from 'core/ajax';
 import {getString, getStrings} from 'core/str';
 import {setup as setupComments} from 'assignsubmission_codelab/linecomments';
+import {createStepper, stepMode, trackFiles} from 'assignsubmission_codelab/stepper';
 
 /** The most files and the rule of a name: the same as the run service of tiny_codelab (and the PHP side of this plugin). */
 const MAX_FILES = 6;
@@ -114,14 +115,70 @@ export const testsMessage = (answer, strings) => {
 };
 
 /**
+ * Step and Stop: the program line by line, with the call stack, the variables and the memory view under the console.
+ *
+ * @param {HTMLElement} root the box
+ * @param {Object} config see mount
+ * @param {Array<{name: string, text: string}>} files the files of the project
+ * @param {Object} editor the editor of trackFiles
+ * @param {function(boolean): void} onBusy called when a program starts and ends
+ * @returns {function(): boolean} for Run: goes on with a paused program, or starts one that stops at the breakpoints;
+ *     false when there is nothing of that
+ */
+const setupStep = (root, config, files, editor, onBusy) => {
+    const part = (region) => root.querySelector(`[data-region="${region}"]`);
+    const [runButton, stepButton, stopButton] = ['run', 'step', 'stop'].map(part);
+    const panel = part('console');
+    const stepper = createStepper({
+        mode: config.step, config, editor, files, panel, vars: part('vars'),
+        onState: (state) => {
+            runButton.disabled = stepButton.disabled = state === 'running';
+            stopButton.hidden = state === 'idle';
+            onBusy(state !== 'idle');
+        },
+    });
+    const start = async(step) => {
+        panel.hidden = false;
+        part('vars').hidden = true;
+        try {
+            await stepper.start(step, part('stdin').value);
+        } catch (e) {
+            await showError(panel, e);
+        }
+    };
+    stepButton.addEventListener('click', () => {
+        if (stepper.state === 'paused') {
+            stepper.step();
+        } else if (stepper.state === 'idle') {
+            start(true);
+        }
+    });
+    stopButton.addEventListener('click', () => stepper.stop());
+    return () => {
+        if (stepper.state === 'paused') {
+            stepper.resume();
+            return true;
+        }
+        const stops = config.step === 'server' ? editor.getBreakpoints() : editor.getBreakpoints().filter((bp) => !bp.file);
+        if (stops.length) {
+            start(false);
+            return true;
+        }
+        part('vars').hidden = true;
+        return false;
+    };
+};
+
+/**
  * Run the program and check the tests: the buttons, the input and the console of the box.
  *
  * @param {HTMLElement} root the box
  * @param {Object} config see mount
  * @param {Object<string, string>} strings
  * @param {Array<{name: string, text: string}>} files the files of the project, read when a button is pressed
+ * @param {function(): boolean} debugRun true when Run was taken by the debugger, see setupStep
  */
-const setupRun = (root, config, strings, files) => {
+const setupRun = (root, config, strings, files, debugRun) => {
     const part = (region) => root.querySelector(`[data-region="${region}"]`);
     const panel = part('console');
     const runButton = part('run');
@@ -132,9 +189,16 @@ const setupRun = (root, config, strings, files) => {
         stdin.hidden = true;
         stdin.previousElementSibling?.setAttribute('hidden', '');
     }
+    const stepButton = part('step');
     runButton.addEventListener('click', async() => {
+        if (debugRun()) {
+            return;
+        }
         panel.hidden = false;
         runButton.disabled = true;
+        if (stepButton) {
+            stepButton.disabled = true;
+        }
         try {
             await showRunning(panel);
             const result = sql ?
@@ -149,6 +213,9 @@ const setupRun = (root, config, strings, files) => {
             await showError(panel, e);
         } finally {
             runButton.disabled = false;
+            if (stepButton) {
+                stepButton.disabled = false;
+            }
         }
     });
     const checkButton = part('checktests');
@@ -284,6 +351,7 @@ const setupUpload = (root, config, files, showError, replace) => {
  * @param {boolean} config.readonly
  * @param {Array<{name: string, text: string}>} config.files
  * @param {boolean} config.run the program can be run (a console and the input are shown)
+ * @param {string} config.step how the program goes step by step, see stepMode: browser, server or ''
  * @param {number} config.contextid the context the program is run in
  * @param {number} config.cmid the course module of the assignment, for the tests
  * @param {boolean} config.hastests the student can check the tests
@@ -306,6 +374,9 @@ const mount = async(root, config, strings) => {
     let switching = false;
     let editor = null;
     let notes = null;
+    // The breakpoints of the files, when the program can go step by step; no file changes its place while it runs.
+    let tracker = null;
+    let busy = false;
 
     const showError = (text) => {
         errorBox.textContent = text;
@@ -322,12 +393,17 @@ const mount = async(root, config, strings) => {
 
     // Which buttons make sense now: no adding past the limit, no deleting the last file, no moving the main one.
     const updateButtons = () => {
+        const note = part('stepnote');
+        if (note) {
+            note.hidden = files.length < 2;
+        }
         if (config.readonly) {
             return;
         }
-        part('add').disabled = files.length >= config.maxfiles;
-        part('delete').disabled = files.length <= 1;
-        part('setmain').disabled = active === 0;
+        part('add').disabled = busy || files.length >= config.maxfiles;
+        part('delete').disabled = busy || files.length <= 1;
+        part('setmain').disabled = busy || active === 0;
+        part('rename').disabled = part('zipupload').disabled = busy;
     };
 
     const select = (index) => {
@@ -339,10 +415,12 @@ const mount = async(root, config, strings) => {
         });
         if (editor) {
             switching = true;
+            tracker?.leave();
             try {
                 editor.setValue(files[active].text);
                 editor.setLanguage(languageOf(files[active].name, active, config.lang));
             } finally {
+                tracker?.enter();
                 switching = false;
             }
             if (notes) {
@@ -387,7 +465,9 @@ const mount = async(root, config, strings) => {
         minLines: config.readonly ? 3 : 12,
         maxLines: 40,
         label: strings.editorlabel,
+        // The margin left of the lines is for the comments of the teacher, or else for breakpoints.
         markLine: config.canedit,
+        breakpoints: !!config.step && !config.canedit,
         markLabel: strings.commentline,
     });
     editor.onChange((value) => {
@@ -397,6 +477,11 @@ const mount = async(root, config, strings) => {
         files[active].text = value;
         changed();
     });
+    // The language services know the other files too, so a header or a function of another file is not marked as an error.
+    editor.setCompanions?.(() => files.filter((file, i) => i !== active).map(({name, text}) => ({name, code: text})));
+    if (config.step) {
+        tracker = trackFiles(editor, files, () => active, select);
+    }
     drawTabs();
     // The language of the assignment can change in its settings form: draw the shown file again.
     config.refresh = () => select(active);
@@ -407,7 +492,14 @@ const mount = async(root, config, strings) => {
         });
     }
     if (config.run) {
-        setupRun(root, config, strings, files);
+        const debugRun = tracker ? setupStep(root, config, files, tracker.editor, (value) => {
+            busy = value;
+            if (busy && !config.readonly) {
+                part('namecancel').click();
+            }
+            updateButtons();
+        }) : () => false;
+        setupRun(root, config, strings, files, debugRun);
     }
     setupDownload(root, files);
     if (config.readonly) {
@@ -500,9 +592,12 @@ const build = async(place, config) => {
         'testsdone', 'testsnone', 'testsbusy', 'commentline'];
     const values = await getStrings(keys.map((key) => ({key, component: COMPONENT})));
     const strings = Object.fromEntries(keys.map((key, i) => [key, values[i]]));
+    config.step = stepMode(config);
     const {html, js} = await Templates.renderForPromise('assignsubmission_codelab/editor', {
         readonly: config.readonly,
         run: config.run,
+        step: config.step !== '',
+        stepmain: config.step === 'browser',
         hastests: config.hastests && !config.readonly,
         hascomments: !!config.comments && (config.canedit || config.comments.length > 0),
         canedit: config.canedit,
@@ -527,11 +622,13 @@ const build = async(place, config) => {
  * @param {boolean} [options.hastests] the assignment has tests
  * @param {boolean} [options.showresults] the student sees the result of the tests
  * @param {string} [options.setup] SQL: the statements that make the tables
+ * @param {string} [options.pyodide] address of Pyodide, for Step in Python
+ * @param {string[]} [options.interactive] languages of the interactive server, for Step in the other languages
  * @returns {Promise<void>}
  */
 export const init = async({
     fieldid, lang, maxfiles, noassist, starter = [], langfieldid = '', run = false, contextid = 0, cmid = 0,
-    hastests = false, showresults = false, setup = '',
+    hastests = false, showresults = false, setup = '', pyodide = '', interactive = [],
 }) => {
     const field = document.getElementById(fieldid);
     if (!field) {
@@ -567,6 +664,8 @@ export const init = async({
         hastests,
         showresults,
         setup,
+        pyodide,
+        interactive,
         comments: null,
         canedit: false,
         commentsof: 0,
@@ -601,11 +700,13 @@ export const init = async({
  * @param {Array<Object>} [options.comments] the comments of the teacher the viewer may see
  * @param {boolean} [options.canedit] the viewer is the teacher and writes the comments
  * @param {number} [options.commentsof] the student whose project this is
+ * @param {string} [options.pyodide] see init
+ * @param {string[]} [options.interactive] see init
  * @returns {Promise<void>}
  */
 export const view = async({
     containerid, lang, files, run = false, contextid = 0, cmid = 0, comments = [], canedit = false, commentsof = 0,
-    setup = '',
+    setup = '', pyodide = '', interactive = [],
 }) => {
     const container = document.getElementById(containerid);
     if (!container || !files.length) {
@@ -617,6 +718,7 @@ export const view = async({
         await build(place, {
             lang, maxfiles: MAX_FILES, noassist: true, readonly: true, files, onChange: null, run, contextid, cmid,
             hastests: false, showresults: false, comments, canedit, commentsof, setup,
+            pyodide, interactive,
         });
         container.hidden = true;
     } catch (e) {

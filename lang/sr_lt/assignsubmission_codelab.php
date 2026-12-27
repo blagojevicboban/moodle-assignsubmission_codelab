@@ -134,6 +134,7 @@ $string['starterstatechanged'] = 'izmenjen';
 $string['starterstatedeleted'] = 'obrisan';
 $string['starterstatenew'] = 'nov';
 $string['starterstatesame'] = 'nije menjan';
+$string['stepmain'] = 'Korak i tačke prekida zaustavljaju samo glavni program; ostali fajlovi se izvršavaju bez zaustavljanja.';
 $string['summary'] = 'Fajlova: {$a->files}, {$a->size}, {$a->lang}';
 $string['testendmemory'] = 'ponestalo je memorije';
 $string['testendoutput'] = 'program je ispisao previše';

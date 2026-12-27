@@ -297,8 +297,8 @@ class assign_submission_codelab extends assign_submission_plugin {
     }
 
     /**
-     * What the editor needs to run the program and to check the tests: where to run, whether the student may, and
-     * whether there are tests.
+     * What the editor needs to run the program, also step by step, and to check the tests: where to run, whether the
+     * student may, and whether there are tests.
      *
      * @return array
      */
@@ -310,7 +310,7 @@ class assign_submission_codelab extends assign_submission_plugin {
             'hastests' => $this->count_tests() > 0,
             'setup' => $this->get_setup(),
             'showresults' => (bool) $this->get_config('showresults'),
-        ];
+        ] + array_intersect_key(\tiny_codelab\local\runtime::config(), ['pyodide' => 1, 'interactive' => 1]);
     }
 
     /**
@@ -935,6 +935,16 @@ class assign_submission_codelab extends assign_submission_plugin {
     }
 
     /**
+     * Whether the viewer of a submission can run the program: a teacher always, a student when the assignment allows it.
+     *
+     * @return bool
+     */
+    private function viewer_runs(): bool {
+        return (bool) $this->get_config('allowrun')
+            || has_any_capability(['mod/assign:grade', 'mod/assign:viewgrades'], $this->assignment->get_context());
+    }
+
+    /**
      * The comments the viewer of a submission may see, and whether the viewer may write them.
      *
      * @param stdClass $submission
@@ -978,7 +988,7 @@ class assign_submission_codelab extends assign_submission_plugin {
             'lang' => $record ? $record->lang : (string) $this->get_config('lang'),
             'files' => $files,
             'commentsof' => (int) $submission->userid,
-        ] + $this->comments_of_viewer($submission) + ['run' => true] + $this->run_options()]);
+        ] + $this->comments_of_viewer($submission) + ['run' => $this->viewer_runs()] + $this->run_options()]);
         $changes = $this->starter_changes($files);
         $teacher = $this->teacher_tests($submission);
         if ($teacher !== '') {

@@ -24,11 +24,13 @@
 
     Data attributes required for JS:
     * data-region: tabs, add, rename, delete, setmain, namerow, nameinput, nameok, namecancel, error, editor, tools, zipdownload, zipupload,
-      zipfile, zipstatus
+      zipfile, zipstatus, run, step, stop, stepnote, console, vars
 
     Context variables required for this template:
     * readonly - true when the files can only be read
     * run - true when the program can be run
+    * step - true when the program can go step by step
+    * stepmain - true when Step stops only in the main program (Python)
     * hastests - true when the assignment has tests the student can check
     * hascomments - true when the comments of a teacher are shown (or can be written)
     * canedit - true when the viewer writes the comments
@@ -37,6 +39,8 @@
     {
         "readonly": false,
         "run": true,
+        "step": true,
+        "stepmain": true,
         "hastests": true,
         "hascomments": true,
         "canedit": true
@@ -81,11 +85,21 @@
         <textarea class="form-control font-monospace mb-2" id="assignsubmission_codelab-stdin" rows="2" spellcheck="false"
                   data-region="stdin"></textarea>
         <button type="button" class="btn btn-secondary" data-region="run">{{#str}}run, assignsubmission_codelab{{/str}}</button>
+        {{#step}}
+        <button type="button" class="btn btn-secondary" data-region="step">{{#str}}step, tiny_codelab{{/str}}</button>
+        <button type="button" class="btn btn-danger" data-region="stop" hidden>{{#str}}stop, tiny_codelab{{/str}}</button>
+        {{/step}}
         {{#hastests}}
         <button type="button" class="btn btn-secondary" data-region="checktests">{{#str}}checktests, assignsubmission_codelab{{/str}}</button>
         {{/hastests}}
+        {{#stepmain}}
+        <div class="text-muted small mt-1" data-region="stepnote" hidden>{{#str}}stepmain, assignsubmission_codelab{{/str}}</div>
+        {{/stepmain}}
         <div class="mt-2" data-region="testresult" role="status" aria-live="polite"></div>
         <div class="assignsubmission_codelab-console mt-2" data-region="console" role="status" hidden></div>
+        {{#step}}
+        <div class="tiny_codelab-vars mt-2" data-region="vars" hidden></div>
+        {{/step}}
     </div>
     {{/run}}
     {{#hascomments}}

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0 (2026-12-27)
+
+- Step: the student, and the teacher in the view of the submission, go through the program line by line with the debugger
+  of CodeLab: the call stack, the variables, watched expressions, the trace table and the memory view. Python runs in the
+  browser; C, C++, C#, Java and JavaScript on the interactive server of the CodeLab runner. Without them there is no Step.
+- The program stops also in the other files of the project, and their tab opens. In Python Step stops only in the main
+  program; the page says so.
+- Breakpoints: a click left of a line number. Run then stops at them, and goes on after a stop. Each file keeps its own.
+  In the view of the teacher that margin stays for the comments on lines.
+- While a program runs, files cannot be added, renamed, moved or deleted.
+- Fixed: a student could run the program in the view of the submission also when the assignment does not allow it.
+- Fixed: in projects with several files the editor marked headers and functions of the other files as errors.
+- Strings in English, Serbian Latin and Serbian Cyrillic.
+
 ## 0.8.0 (2026-12-27)
 
 - Similar projects: a report for the teacher, linked from the page of the assignment. It compares the projects of all

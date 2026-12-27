@@ -7,7 +7,7 @@
 A submission type for the Moodle **Assignment** activity: the student submits a **project of up to six files** in one
 programming language, written in the CodeLab code editor (Monaco), and the teacher reads, runs and grades it.
 
-> Status: **alpha (0.8.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
+> Status: **alpha (0.9.0)**. The editor with file tabs, the starting files, Run, the server-side tests, the grade from
 > the tests, the results of every test for the teacher and the comments of the teacher on lines are done.
 
 Requires Moodle 4.5 to 5.3 and the plugin `tiny_codelab` (the editor and the run service). Programs run on the CodeLab
@@ -20,6 +20,14 @@ runner or Jobe, never on the Moodle server.
 - Each file is text, up to 64 KB.
 - Files are stored as Moodle files, so **Download all submissions**, backup and restore and the privacy export work as
   for any assignment.
+
+## Step
+
+*Step* goes through the program line by line, with the call stack, the variables and the memory view; the teacher has it in
+the view of the submission. A click left of a line number sets a breakpoint, and *Run* then stops there (press *Run* again to
+go on). Python runs in the browser (Pyodide); C, C++, C#, Java and JavaScript need the interactive server of the CodeLab
+runner, and there the program stops in every file of the project. In Python it stops only in the main program. With Jobe
+alone, only Python has *Step*. *Step* never changes the grade.
 
 ## Test file
 

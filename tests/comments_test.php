@@ -241,6 +241,22 @@ final class comments_test extends \advanced_testcase {
     }
 
     /**
+     * In the view of a submission the teacher always runs the program, the student only when the assignment allows it.
+     */
+    public function test_view_runs_by_role(): void {
+        [, $student, $teacher, $plugin] = $this->setup_project();
+        $method = new \ReflectionMethod($plugin, 'viewer_runs');
+        $method->setAccessible(true);
+        foreach ([0, 1] as $allowed) {
+            $plugin->set_config('allowrun', $allowed);
+            $this->setUser($teacher->id);
+            $this->assertTrue($method->invoke($plugin));
+            $this->setUser($student->id);
+            $this->assertSame((bool) $allowed, $method->invoke($plugin));
+        }
+    }
+
+    /**
      * The summary of the submission lists the comments to a student after the grade, and only counts them for a teacher.
      */
     public function test_summary_lists_comments(): void {
