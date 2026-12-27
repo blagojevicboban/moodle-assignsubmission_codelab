@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0 (2026-12-27)
+
+- The plugin is now in 29 languages, the same as the other CodeLab plugins: Arabic, Bosnian, Brazilian Portuguese,
+  Bulgarian, Chinese (simplified), Croatian, Czech, Dutch, French, German, Greek, Hungarian, Italian, Japanese, Korean,
+  Macedonian, Polish, Portuguese, Romanian, Russian, Slovak, Slovenian, Spanish, Albanian, Turkish and Ukrainian are new,
+  besides English and Serbian (Latin and Cyrillic).
+- Native speakers have not read the new translations yet; corrections are welcome in the issues on GitHub.
+
 ## 0.11.0 (2026-12-27)
 
 - Folders: with the new setting *Allow folders* the files of a project can be in folders up to three deep, as packages in
