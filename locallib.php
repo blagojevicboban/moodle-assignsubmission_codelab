@@ -211,7 +211,7 @@ class assign_submission_codelab extends assign_submission_plugin {
         $mform->addHelpButton('assignsubmission_codelab_starter', 'starter', 'assignsubmission_codelab');
         $mform->setDefault('assignsubmission_codelab_starter', (string) $this->get_config('starter'));
         $mform->hideIf('assignsubmission_codelab_starter', 'assignsubmission_codelab_enabled', 'notchecked');
-        $this->start_editor('id_assignsubmission_codelab_starter', [
+        $this->start_editor($mform, 'assignsubmission_codelab_starter', [
             'lang' => $this->get_config('lang') ?: 'python',
             'langfieldid' => 'id_assignsubmission_codelab_lang',
             'foldersfieldid' => 'id_assignsubmission_codelab_folders',
@@ -350,19 +350,20 @@ class assign_submission_codelab extends assign_submission_plugin {
     /**
      * Start the editor of the files over a field of the page.
      *
-     * @param string $fieldid id of the field with the files as JSON
+     * @param MoodleQuickForm $mform
+     * @param string $name name of the field with the files as JSON
      * @param array $options lang, maxfiles, folders, noassist, starter, langfieldid, foldersfieldid
      * @return void
      */
-    private function start_editor(string $fieldid, array $options): void {
+    private function start_editor(MoodleQuickForm $mform, string $name, array $options): void {
         global $PAGE;
-        $PAGE->requires->js_call_amd('assignsubmission_codelab/projecteditor', 'init', [
-            [
-                'fieldid' => $fieldid,
-                'maxfiles' => $this->max_files(),
-                'folders' => $this->allows_folders(),
-            ] + $options + $this->run_options(),
-        ]);
+        // The options can be large (the starter files): they go on the field, js_call_amd takes only its id.
+        $settings = [
+            'maxfiles' => $this->max_files(),
+            'folders' => $this->allows_folders(),
+        ] + $options + $this->run_options();
+        $mform->getElement($name)->updateAttributes(['data-codelab' => json_encode($settings)]);
+        $PAGE->requires->js_call_amd('assignsubmission_codelab/projecteditor', 'init', ['id_' . $name]);
     }
 
     /**
@@ -555,7 +556,7 @@ class assign_submission_codelab extends assign_submission_plugin {
         $mform->addElement('textarea', self::FIELD, $this->get_name(), ['rows' => 12, 'cols' => 80]);
         $mform->setType(self::FIELD, PARAM_RAW);
         $starter = json_decode((string) $this->get_config('starter'), true);
-        $this->start_editor('id_' . self::FIELD, [
+        $this->start_editor($mform, self::FIELD, [
             'lang' => (string) ($this->get_config('lang') ?: 'python'),
             'noassist' => (bool) $this->get_config('noassist'),
             'starter' => is_array($starter) ? $starter : [],
@@ -1056,20 +1057,22 @@ class assign_submission_codelab extends assign_submission_plugin {
         // The editor for reading replaces the plain text when JavaScript runs.
         $id = html_writer::random_id('assignsubmission_codelab_view');
         $record = $this->get_project_record($submission->id);
-        $PAGE->requires->js_call_amd('assignsubmission_codelab/projecteditor', 'view', [[
-            'containerid' => $id,
+        // The files of the project are too long for js_call_amd: they go on the element around the text of the files.
+        $settings = [
             'lang' => $record ? $record->lang : (string) $this->get_config('lang'),
             'files' => $files,
             'commentsof' => (int) $submission->userid,
-        ] + $this->comments_of_viewer($submission) + ['run' => $this->viewer_runs()] + $this->run_options()]);
+        ] + $this->comments_of_viewer($submission) + ['run' => $this->viewer_runs()] + $this->run_options();
+        $holder = ['id' => $id, 'data-codelab' => json_encode($settings)];
+        $PAGE->requires->js_call_amd('assignsubmission_codelab/projecteditor', 'view', [$id]);
         $changes = $this->starter_changes($files);
         $teacher = $this->teacher_tests($submission);
         if ($teacher !== '') {
-            return html_writer::div($out, '', ['id' => $id]) . $teacher . $changes;
+            return html_writer::div($out, '', $holder) . $teacher . $changes;
         }
         $result = $this->viewer_sees_result() ? $this->current_test_result($submission->id) : null;
         $note = $result ? html_writer::div(get_string('testsof', 'assignsubmission_codelab', (object) $result), 'mt-2') : '';
-        return html_writer::div($out, '', ['id' => $id]) . $note . $changes;
+        return html_writer::div($out, '', $holder) . $note . $changes;
     }
 
     /**

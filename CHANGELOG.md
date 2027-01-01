@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.12.1 (2027-01-01)
+
+- Fixed: the saved work and the settings of the exercise reach JavaScript as data attributes of the element, not as js_call_amd arguments, which Moodle limits to 1024 characters. A developer debugging notice on the submission pages is gone.
+
 ## 0.12.0 (2026-12-27)
 
 - The plugin is now in 29 languages, the same as the other CodeLab plugins: Arabic, Bosnian, Brazilian Portuguese,

@@ -668,33 +668,37 @@ const build = async(place, config) => {
 /**
  * The form of the student, or the settings of the assignment: the editor replaces the field with the files.
  *
- * @param {Object} options
- * @param {string} options.fieldid id of the field that holds the files as JSON
- * @param {string} options.lang CodeLab language of the project
- * @param {number} options.maxfiles
- * @param {boolean} options.noassist
- * @param {Array<{name: string, text: string}>} [options.starter] files for a project that is still empty
- * @param {boolean} [options.folders] files may be in folders
- * @param {string} [options.foldersfieldid] id of a checkbox that allows folders (the settings form): it decides
- * @param {string} [options.langfieldid] id of a select with the language (the settings form): it decides the language
- * @param {boolean} [options.run] the program can be run
- * @param {number} [options.contextid] the context the program is run in
- * @param {number} [options.cmid] the course module of the assignment
- * @param {boolean} [options.hastests] the assignment has tests
- * @param {boolean} [options.showresults] the student sees the result of the tests
- * @param {string} [options.setup] SQL: the statements that make the tables
- * @param {string} [options.pyodide] address of Pyodide, for Step in Python
- * @param {string[]} [options.interactive] languages of the interactive server, for Step in the other languages
+ * - lang: CodeLab language of the project
+ * - maxfiles
+ * - noassist
+ *
+ * - starter: the files as {name, text}
+ * - folders: files may be in folders
+ * - foldersfieldid: id of a checkbox that allows folders (the settings form): it decides
+ * - langfieldid: id of a select with the language (the settings form): it decides the language
+ * - run: the program can be run
+ * - contextid: the context the program is run in
+ * - cmid: the course module of the assignment
+ * - hastests: the assignment has tests
+ * - showresults: the student sees the result of the tests
+ * - setup: SQL: the statements that make the tables
+ * - pyodide: address of Pyodide, for Step in Python
+ * - interactive: languages of the interactive server, for Step in the other languages
+ *
+ * @param {string} fieldid id of the field with the files, with the options above in data-codelab
  * @returns {Promise<void>}
  */
-export const init = async({
-    fieldid, lang, maxfiles, noassist, starter = [], langfieldid = '', run = false, contextid = 0, cmid = 0,
-    hastests = false, showresults = false, setup = '', pyodide = '', interactive = [], folders = false, foldersfieldid = '',
-}) => {
+export const init = async(fieldid) => {
     const field = document.getElementById(fieldid);
     if (!field) {
         return;
     }
+    const options = JSON.parse(field.dataset.codelab || '{}');
+    const {
+        maxfiles, noassist, starter = [], langfieldid = '', run = false, contextid = 0, cmid = 0, hastests = false,
+        showresults = false, setup = '', pyodide = '', interactive = [], folders = false, foldersfieldid = '',
+    } = options;
+    let {lang} = options;
     const langField = langfieldid ? document.getElementById(langfieldid) : null;
     if (langField && langField.value) {
         lang = langField.value;
@@ -751,26 +755,28 @@ export const init = async({
 /**
  * Show the files of a submitted project for reading, in place of the text of the files.
  *
- * @param {Object} options
- * @param {string} options.containerid id of the element that holds the text of the files
- * @param {string} options.lang CodeLab language of the project
- * @param {Array<{name: string, text: string}>} options.files
- * @param {boolean} [options.run] the program can be run (by the teacher)
- * @param {number} [options.contextid] the context the program is run in
- * @param {number} [options.cmid] the course module of the assignment
- * @param {string} [options.setup] SQL: the statements that make the tables
- * @param {Array<Object>} [options.comments] the comments of the teacher the viewer may see
- * @param {boolean} [options.canedit] the viewer is the teacher and writes the comments
- * @param {number} [options.commentsof] the student whose project this is
- * @param {string} [options.pyodide] see init
- * @param {string[]} [options.interactive] see init
+ * - lang: CodeLab language of the project
+ *
+ * - files: the files as {name, text}
+ * - run: the program can be run (by the teacher)
+ * - contextid: the context the program is run in
+ * - cmid: the course module of the assignment
+ * - setup: SQL: the statements that make the tables
+ * - comments: the comments of the teacher the viewer may see
+ * - canedit: the viewer is the teacher and writes the comments
+ * - commentsof: the student whose project this is
+ * - pyodide: see init
+ * - interactive: see init
+ *
+ * @param {string} containerid id of the element that holds the text of the files, with the options above in data-codelab
  * @returns {Promise<void>}
  */
-export const view = async({
-    containerid, lang, files, run = false, contextid = 0, cmid = 0, comments = [], canedit = false, commentsof = 0,
-    setup = '', pyodide = '', interactive = [],
-}) => {
+export const view = async(containerid) => {
     const container = document.getElementById(containerid);
+    const {
+        lang, files = [], run = false, contextid = 0, cmid = 0, comments = [], canedit = false, commentsof = 0,
+        setup = '', pyodide = '', interactive = [],
+    } = JSON.parse(container?.dataset.codelab || '{}');
     if (!container || !files.length) {
         return;
     }
